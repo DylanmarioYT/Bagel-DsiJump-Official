@@ -10,6 +10,8 @@ jobs:
     container: devkitpro/devkitarm:latest
     steps:
       - uses: actions/checkout@v4
+      - name: Install DS libraries
+        run: dkp-pacman -Syu --noconfirm nds-dev
       - name: Build
         run: make
       - name: Upload ROM
