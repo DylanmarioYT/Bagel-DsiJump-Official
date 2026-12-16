@@ -1,5 +1,5 @@
 // DSIjump - an original auto-runner for Nintendo DS / DSi (libnds)
-// Menu: tap PLAY on the touchscreen (or press A / START).
+// Menu: tap PLAY on the touchscreen (or press A / START), or ICONS to pick a cube icon.
 // Game: hold or tap A / B / X / Up / touchscreen to jump. SELECT = back to menu.
 // Level: converted from the player's own Geometry Dash level "Dsi Test L1".
 
@@ -19,11 +19,22 @@
 #define GL_DOWN 44           // glider fall (8.8 fixed)
 #define GL_MAX 640           // glider max vertical speed (8.8 fixed)
 
-// Button rectangle on the bottom screen
+// Main-menu buttons on the bottom screen
 #define BTN_X 68
-#define BTN_Y 66
 #define BTN_W 120
-#define BTN_H 56
+#define BTN_H 48
+#define PLAY_Y 28
+#define ICONS_Y 100
+
+// Icon picker layout (bottom screen)
+#define IC_CELL 34
+#define IC_OX 26
+#define IC_OY 2
+#define IC_COLS 6
+#define BK_X 93
+#define BK_Y 174
+#define BK_W 70
+#define BK_H 16
 
 // ---------- level data ----------
 // Imported from the Geometry Dash level "Dsi Test L1" (made by the player).
@@ -106,6 +117,11 @@ static const Glyph font[] = {
     {'L', {0x10,0x10,0x10,0x10,0x10,0x10,0x1F,0x00,0x00}},
     {'A', {0x0E,0x11,0x11,0x1F,0x11,0x11,0x11,0x00,0x00}},
     {'Y', {0x11,0x11,0x0A,0x04,0x04,0x04,0x04,0x00,0x00}},
+    {'C', {0x0F,0x10,0x10,0x10,0x10,0x10,0x0F,0x00,0x00}},
+    {'O', {0x0E,0x11,0x11,0x11,0x11,0x11,0x0E,0x00,0x00}},
+    {'N', {0x11,0x19,0x15,0x13,0x11,0x11,0x11,0x00,0x00}},
+    {'B', {0x1E,0x11,0x11,0x1E,0x11,0x11,0x1E,0x00,0x00}},
+    {'K', {0x11,0x12,0x14,0x18,0x14,0x12,0x11,0x00,0x00}},
 };
 
 static int textWidth(const char *s, int scale) { return ((int)strlen(s) * 6 - 1) * scale; }
@@ -123,13 +139,54 @@ static void drawText(const char *s, int x, int y, int scale, u16 c) {
     }
 }
 
+// ---------- icons (16x16, 2 bits per pixel) ----------
+// 0 = white, 1 = black, 2 = green, 3 = cyan.  Each row is one u32 (16 pixels).
+#define NUM_ICONS 25
+static const u16 iconPal[4] = { COL(31, 31, 31), COL(0, 0, 0), COL(0, 31, 0), COL(0, 31, 31) };
+static const u32 iconData[NUM_ICONS][16] = {
+    {0x55555555,0x6AAAAAA9,0x6AAAAAA9,0x69555569,0x69000069,0x69000069,0x69055069,0x6907D069,0x6907D069,0x69055069,0x69000069,0x69000069,0x69555569,0x6AAAAAA9,0x6AAAAAA9,0x55555555},
+    {0x55555555,0x6AAAAAA9,0x6AAAAAA9,0x655AA559,0x67DAA7D9,0x67DAA7D9,0x655AA559,0x6AAAAAA9,0x6AAAAAA9,0x6AAAAAA9,0x65555559,0x67FFFFD9,0x65555559,0x6AAAAAA9,0x6AAAAAA9,0x55555555},
+    {0x55555155,0xAAAA91FF,0xAAAA91FF,0xAAAA91FF,0xAA5551FF,0xAA4555FF,0xAA47FFFF,0xAA47FFFF,0xAA47FFFF,0xAA47FFFF,0xAA4555FF,0xAA5551FF,0xAAAA91FF,0xAAAA91FF,0xAAAA91FF,0x55555155},
+    {0x55555555,0x6AAAAAA9,0x6AAAAAA9,0x69569569,0x69F69F69,0x69F69F69,0x69569569,0x6AAAAAA9,0x69555569,0x69FFFF69,0x69FFFF69,0x69555569,0x6AAAAAA9,0x6AAAAAA9,0x6AAAAAA9,0x55555555},
+    {0x55555555,0x6AAAAAA9,0x69569569,0x69F69F69,0x69F69F69,0x69569569,0x6AAAAAA9,0x69569569,0x69069069,0x69069069,0x55055055,0x00000000,0x55555555,0x6AAAAAA9,0x6AAAAAA9,0x55555555},
+    {0x55055055,0x7D06907D,0x7D06907D,0x55569555,0x01AAAA40,0x01AAAA40,0x55A55A55,0x6AA7DAA9,0x6AA7DAA9,0x55A55A55,0x01AAAA40,0x01AAAA40,0x55569555,0x7D06907D,0x7D06907D,0x55055055},
+    {0x55555555,0x6AAAAAA9,0x6AAAAAA9,0x6AA55AA9,0x6AA7DAA9,0x6AA7DAA9,0x6AA7DAA9,0x6AA55AA9,0x6AAAAAA9,0x6AAAAAA9,0x6AAAAAA9,0x6AAAAAA9,0x55AAAA55,0x01AAAA40,0x01AAAA40,0x01555540},
+    {0x55455155,0x6A47D1A9,0x65455159,0x64000019,0x54000015,0x00000000,0x54055015,0x7407D01D,0x7407D01D,0x54055015,0x00000000,0x54000015,0x64000019,0x65455159,0x6A47D1A9,0x55455155},
+    {0x55555555,0x6AAAAAA9,0x6AAAAAA9,0x69555569,0x69FFFF69,0x69FFFF69,0x69555569,0x6AAAAAA9,0x6AAAAAA9,0x69569569,0x69069069,0x69069069,0x69069069,0x69069069,0x69069069,0x55055055},
+    {0x55555555,0x6AAAAAA9,0x6AAAAAA9,0x655AA559,0x67DAA7D9,0x67DAA7D9,0x655AA559,0x6AAAAAA9,0x69555569,0x69000069,0x69000069,0x55055055,0x00069000,0x55569555,0x6AAAAAA9,0x55555555},
+    {0x05555550,0x06AAAA90,0x56AAAA95,0x6AAAAAA9,0x6AAA9569,0x69569F69,0x69F69F69,0x69569569,0x6AAAAAA9,0x6AAAAAA9,0x6AAAAAA9,0x6AAAAAA9,0x55A55A55,0x01A41A40,0x01A41A40,0x01541540},
+    {0x55555555,0x6AAAAAA9,0x6AAAAAA9,0x65AAAA59,0x676AA9D9,0x67DAA7D9,0x67F69FD9,0x65569559,0x6AAAAAA9,0x6AAAAAA9,0x65955659,0x677FFDD9,0x67FD7FD9,0x65569559,0x6AAAAAA9,0x55555555},
+    {0x55555555,0x6AAAAAA9,0x6AAAAAA9,0x69569569,0x69F69F69,0x69F69F69,0x69569569,0x6AAAAAA9,0x6AAAAAA9,0x55569555,0x00069000,0x00069000,0x55569555,0x6AAAAAA9,0x6AAAAAA9,0x55555555},
+    {0x55541555,0x6AA41AA9,0x65641959,0x676419D9,0x65655959,0x6AAAAAA9,0x55655955,0x0067D900,0x0067D900,0x55655955,0x6AAAAAA9,0x65655959,0x676419D9,0x65641959,0x6AA41AA9,0x55541555},
+    {0x55541555,0x7FF41AA9,0x7FF41AA9,0x7FF41AA9,0x7FF41AA9,0x7FF45AA9,0x555D6555,0x00069400,0x00169000,0x55597555,0x6AA51FFD,0x6AA41FFD,0x6AA41FFD,0x6AA41FFD,0x6AA41FFD,0x55541555},
+    {0x55055055,0x6A4691A9,0x65969659,0x676699D9,0x19DAA764,0x06769D90,0x559D7655,0x6AA7DAA9,0x6AA7DAA9,0x559D7655,0x06769D90,0x19DAA764,0x676699D9,0x65969659,0x6A4691A9,0x55055055},
+    {0x55541555,0x7DA41FFD,0x7DA41FFD,0x7DA41555,0x7DA41AA9,0x7DA41AA9,0x55555555,0x0007D000,0x0007D000,0x55555555,0x6AA41A7D,0x6AA41A7D,0x55541A7D,0x7FF41A7D,0x7FF41A7D,0x55541555},
+    {0x55000055,0x7D14147D,0x7569695D,0x56AAAA95,0x06569590,0x06769D90,0x06569590,0x06AAAA90,0x05A55A50,0x01541540,0x05455150,0x06569590,0x56AAAA95,0x75A55A5D,0x7D54157D,0x55000055},
+    {0x55500555,0x6A9006A9,0x6A5555A9,0x6A7D7DA9,0x65755D59,0x57F69FD5,0x075555D0,0x0567D950,0x0567D950,0x075555D0,0x57F69FD5,0x65755D59,0x6A7D7DA9,0x6A5555A9,0x6A9006A9,0x55500555},
+    {0x15500554,0x5A9556A5,0x695FF569,0x65D55759,0x67DAA7D9,0x555AA555,0x1DA55A74,0x1DA7DA74,0x1DA7DA74,0x1DA55A74,0x555AA555,0x67DAA7D9,0x65D55759,0x695FF569,0x5A9556A5,0x15500554},
+    {0x55414155,0x6907D069,0x6A5555A9,0x5AA96AA5,0x46A7DA91,0x06A7DA90,0x16596594,0x75F69F5D,0x75F69F5D,0x16596594,0x06A7DA90,0x46A7DA91,0x5AA96AA5,0x6A5555A9,0x6907D069,0x55414155},
+    {0x55014055,0x69014069,0x69055069,0x5747D1D5,0x01955640,0x00769D00,0x05555550,0x5767D9D5,0x5767D9D5,0x05555550,0x00769D00,0x01955640,0x5747D1D5,0x69055069,0x69014069,0x55014055},
+    {0x55555555,0x7DA9FDA9,0x7DA9FDA9,0x55555555,0x69FDA9FD,0x69FDA9FD,0x69FDA9FD,0x55555555,0x7DA9FDA9,0x7DA9FDA9,0x7DA9FDA9,0x55555555,0x69FDA9FD,0x69FDA9FD,0x69FDA9FD,0x55555555},
+    {0x55055055,0x69069069,0x69069069,0x55555555,0x01F41F40,0x01F41F40,0x55555555,0x69069069,0x69069069,0x55555555,0x01F41F40,0x01F41F40,0x55555555,0x69069069,0x69069069,0x55055055},
+    {0x55515555,0x6A46AAA5,0x6A9AAA9D,0x6AAAAA7D,0x5AAAA9FD,0x46A557FD,0x1A97D7FD,0x6A99F7FD,0x6A9A77FD,0x6A9697F4,0x6A955FD1,0x6A7FFFF5,0x69FFFFFD,0x67FFF7FD,0x5FFFD1FD,0x55554555}
+};
+static int selIcon = 0;                   // icon currently chosen
+
+static void drawIcon(int x, int y, int idx, int scale, int flipY) {
+    for (int row = 0; row < 16; row++) {
+        u32 w = iconData[idx][flipY ? 15 - row : row];
+        for (int col = 0; col < 16; col++)
+            rect(x + col * scale, y + row * scale, scale, scale, iconPal[(w >> (30 - 2 * col)) & 3]);
+    }
+}
+
 // ---------- game state ----------
 typedef struct { int scroll, py, vy, onGround, dead, deadTimer, lastCol, thrust; } Game;
 static Game g;
 enum { M_CUBE, M_GLIDER };
 static int mode = M_CUBE;
 static int gdir = 1;                  // 1 = gravity down, -1 = gravity up
-enum { STATE_MENU, STATE_PLAY };
+enum { STATE_MENU, STATE_PLAY, STATE_ICONS };
 static int state = STATE_MENU;
 static int ignoreJump = 0;
 
@@ -297,9 +354,7 @@ static void drawGame(void) {
     if (!g.dead) {
         if (mode == M_CUBE) {
             rect(PLAYER_X - 10, py + 6, 8, 4, COL(20, 31, 8));       // little trail
-            rect(PLAYER_X, py, TILE, TILE, COL(31, 24, 0));
-            rect(PLAYER_X + 2, py + 2, TILE - 4, TILE - 4, COL(31, 29, 6));
-            rect(PLAYER_X + 9, fy(py, 5, 3), 3, 3, COL(0, 0, 0));    // eye
+            drawIcon(PLAYER_X, py, selIcon, 1, gdir == -1);          // chosen icon
         } else {
             if (g.thrust)
                 rect(PLAYER_X - 8, fy(py, 10, 4), 8, 4, COL(31, 20, 2));   // flame
@@ -323,11 +378,19 @@ static void drawGame(void) {
     rect(8, 8, prog, 4, COL(0, 28, 12));
 }
 
-// ---------- menu ----------
-static void drawMenuTop(void) {
-    target = buf;
+// ---------- menus ----------
+static int hit(int tx, int ty, int x, int y, int w, int h) {
+    return tx >= x && tx < x + w && ty >= y && ty < y + h;
+}
+
+static void bands(void) {
     for (int b = 0; b < 8; b++)
         rect(0, b * 24, SW, 24, COL(2 + b / 2, 1 + b / 3, 8 + b));
+}
+
+static void drawMenuTop(void) {
+    target = buf;
+    bands();
     const char *title = "DSIjump";
     int scale = 5;
     int x = (SW - textWidth(title, scale)) / 2;
@@ -336,16 +399,54 @@ static void drawMenuTop(void) {
     drawText(title, x, y, scale, COL(31, 26, 2));
 }
 
-static void drawMenuBottom(int pressed) {
-    target = subbuf;
-    rect(0, 0, SW, SH, COL(2, 2, 6));
-    rect(BTN_X - 3, BTN_Y - 3, BTN_W + 6, BTN_H + 6, COL(0, 28, 12));          // border
-    rect(BTN_X, BTN_Y, BTN_W, BTN_H, pressed ? COL(0, 14, 6) : COL(0, 22, 9));  // fill
-    const char *label = "PLAY";
+static void drawButton(int y, const char *label, u16 fill, u16 fillDown, int pressed) {
+    rect(BTN_X - 3, y - 3, BTN_W + 6, BTN_H + 6, COL(0, 28, 12));          // border
+    rect(BTN_X, y, BTN_W, BTN_H, pressed ? fillDown : fill);
     int scale = 3;
     int x = BTN_X + (BTN_W - textWidth(label, scale)) / 2;
-    int y = BTN_Y + (BTN_H - 7 * scale) / 2;
-    drawText(label, x, y, scale, COL(31, 31, 31));
+    int ty = y + (BTN_H - 7 * scale) / 2;
+    drawText(label, x, ty, scale, COL(31, 31, 31));
+}
+
+static void drawMenuBottom(int tx, int ty) {
+    target = subbuf;
+    rect(0, 0, SW, SH, COL(2, 2, 6));
+    drawButton(PLAY_Y, "PLAY", COL(0, 22, 9), COL(0, 14, 6),
+               hit(tx, ty, BTN_X, PLAY_Y, BTN_W, BTN_H));
+    drawButton(ICONS_Y, "ICONS", COL(0, 14, 26), COL(0, 8, 16),
+               hit(tx, ty, BTN_X, ICONS_Y, BTN_W, BTN_H));
+    target = buf;
+}
+
+static void drawIconsTop(void) {
+    target = buf;
+    bands();
+    const char *title = "ICONS";
+    int scale = 4;
+    int x = (SW - textWidth(title, scale)) / 2;
+    drawText(title, x + 2, 16, scale, COL(3, 2, 8));
+    drawText(title, x, 14, scale, COL(31, 26, 2));
+
+    int ps = 5;                                               // big preview of the chosen icon
+    int px = (SW - 16 * ps) / 2, py = 78;
+    rect(px - 4, py - 4, 16 * ps + 8, 16 * ps + 8, COL(31, 31, 31));
+    rect(px - 2, py - 2, 16 * ps + 4, 16 * ps + 4, COL(2, 2, 6));
+    drawIcon(px, py, selIcon, ps, 0);
+}
+
+static void drawIconsBottom(void) {
+    target = subbuf;
+    rect(0, 0, SW, SH, COL(2, 2, 6));
+    for (int i = 0; i < NUM_ICONS; i++) {
+        int cx = IC_OX + (i % IC_COLS) * IC_CELL;
+        int cy = IC_OY + (i / IC_COLS) * IC_CELL;
+        rect(cx, cy, IC_CELL, IC_CELL, i == selIcon ? COL(31, 31, 31) : COL(4, 4, 10));
+        drawIcon(cx + 1, cy + 1, i, 2, 0);
+    }
+    rect(BK_X - 2, BK_Y - 2, BK_W + 4, BK_H + 4, COL(0, 28, 12));
+    rect(BK_X, BK_Y, BK_W, BK_H, COL(0, 14, 6));
+    const char *label = "BACK";
+    drawText(label, BK_X + (BK_W - textWidth(label, 2)) / 2, BK_Y + (BK_H - 14) / 2, 2, COL(31, 31, 31));
     target = buf;
 }
 
@@ -373,31 +474,65 @@ int main(void) {
     subGfx = bgGetGfxPtr(bg);
 
     resetRun();
+    int dirty = 1;
 
     while (1) {
         scanKeys();
         u32 down = keysDown();
         u32 held = keysHeld();
 
-        if (state == STATE_MENU) {
-            touchPosition tp = {0};
-            int inside = 0;
-            if (held & KEY_TOUCH) {
-                touchRead(&tp);
-                inside = tp.px >= BTN_X && tp.px < BTN_X + BTN_W &&
-                         tp.py >= BTN_Y && tp.py < BTN_Y + BTN_H;
-            }
+        int tx = -1, ty = -1;
+        if (held & KEY_TOUCH) {
+            touchPosition tp;
+            touchRead(&tp);
+            tx = tp.px; ty = tp.py;
+        }
 
-            if (((down & KEY_TOUCH) && inside) || (down & (KEY_A | KEY_START))) {
+        if (state == STATE_MENU) {
+            int onPlay = hit(tx, ty, BTN_X, PLAY_Y, BTN_W, BTN_H);
+            int onIcons = hit(tx, ty, BTN_X, ICONS_Y, BTN_W, BTN_H);
+
+            if (((down & KEY_TOUCH) && onPlay) || (down & (KEY_A | KEY_START))) {
                 startGame();
+            } else if ((down & KEY_TOUCH) && onIcons) {
+                state = STATE_ICONS;
+                dirty = 1;
+                continue;
             } else {
                 drawMenuTop();
-                drawMenuBottom(inside);
+                drawMenuBottom(tx, ty);
                 swiWaitForVBlank();
                 dmaCopy(buf, VRAM_A, sizeof(buf));
                 dmaCopy(subbuf, subGfx, sizeof(subbuf));
                 continue;
             }
+        } else if (state == STATE_ICONS) {
+            if (down & KEY_TOUCH) {
+                if (hit(tx, ty, BK_X, BK_Y, BK_W, BK_H)) {
+                    state = STATE_MENU;
+                    continue;
+                }
+                if (tx >= IC_OX && ty >= IC_OY) {
+                    int col = (tx - IC_OX) / IC_CELL, row = (ty - IC_OY) / IC_CELL;
+                    int idx = row * IC_COLS + col;
+                    if (col < IC_COLS && idx < NUM_ICONS) { selIcon = idx; dirty = 1; }
+                }
+            }
+            if (down & (KEY_B | KEY_START)) {
+                state = STATE_MENU;
+                continue;
+            }
+            if (dirty) {
+                drawIconsTop();
+                drawIconsBottom();
+                dirty = 0;
+                swiWaitForVBlank();
+                dmaCopy(buf, VRAM_A, sizeof(buf));
+                dmaCopy(subbuf, subGfx, sizeof(subbuf));
+            } else {
+                swiWaitForVBlank();
+            }
+            continue;
         }
 
         // ---- playing ----
