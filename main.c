@@ -55,7 +55,7 @@ static const Obj level[] = {
     {45, 3, O_SPIKE},
     {51, 1, O_BLOCK},
     {51, 2, O_SPIKE},
-    {52, 1, O_BLOCK},
+    {52, 1, 0_SPIKE},
     {52, 2, O_SPIKE},
     {53, 1, O_BLOCK},
     {53, 2, O_SPIKE},
