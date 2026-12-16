@@ -10,8 +10,17 @@ jobs:
     container: devkitpro/devkitarm:latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install DS libraries
-        run: dkp-pacman -Syu --noconfirm nds-dev
+      - name: Install DS libraries (optional)
+        continue-on-error: true
+        run: |
+          for i in 1 2 3; do
+            dkp-pacman -Syu --noconfirm nds-dev && exit 0
+            sleep 15
+          done
+          echo "Download failed, using the libraries already in the image"
+          exit 0
+      - name: Show libraries
+        run: ls /opt/devkitpro/libnds /opt/devkitpro/calico || true
       - name: Build
         run: make
       - name: Upload ROM
