@@ -1,6 +1,7 @@
 // DSIjump - an original auto-runner for Nintendo DS / DSi (libnds)
 // Menu: tap PLAY on the touchscreen (or press A / START).
 // Game: hold or tap A / B / X / Up / touchscreen to jump. SELECT = back to menu.
+// Level: converted from the player's own Geometry Dash level "Dsi Test L1".
 
 #include <nds.h>
 #include <string.h>
@@ -24,22 +25,46 @@
 #define BTN_W 120
 #define BTN_H 56
 
-// Level legend:
-//   .  empty         ^  floor spike       v  ceiling spike
-//   #  block (1 high) =  block (2 high)    x  ceiling block (1)   X  ceiling block (2)
-//   S  glider portal    C  cube portal
-//   U  flip portal (gravity up)   D  gravity-down portal
-static const char level[] =
-    "................"
-    ".........................^^^..............^^^^......"
-    "..=.=....^^^.....#..^....==....^.^.^....#=..^^.....#"
-    "...=...^....^^..#.#.=.=.^^^......=#....^.^..^......="
-    "......^^..#.....^....###....^.^....=..=..^^^.....^..."
-    "......S.........^.....x.....=.....X.....vv.....##....x.....^...C......"
-    "........U.......x...v.....X.......^....D.........."
-    "................";
-
-#define LEVEL_LEN ((int)(sizeof(level) - 1))
+// ---------- level data ----------
+// Imported from the Geometry Dash level "Dsi Test L1" (made by the player).
+// col = tile column, row = tile row counted up from the floor (0 = on the floor).
+enum { O_BLOCK, O_SPIKE, O_SPIKE_DN, O_GLIDER, O_CUBE, O_FLIP, O_NORMAL };
+typedef struct { u16 col; u8 row; u8 type; } Obj;
+static const Obj level[] = {
+    {14, 0, O_SPIKE},
+    {15, 0, O_SPIKE},
+    {26, 0, O_SPIKE},
+    {27, 0, O_SPIKE},
+    {31, 1, O_FLIP},
+    {33, 3, O_NORMAL},
+    {35, 1, O_GLIDER},
+    {45, 0, O_BLOCK},
+    {45, 1, O_BLOCK},
+    {45, 2, O_BLOCK},
+    {45, 3, O_SPIKE},
+    {51, 1, O_BLOCK},
+    {51, 2, O_SPIKE},
+    {52, 1, O_BLOCK},
+    {52, 2, O_SPIKE},
+    {53, 1, O_BLOCK},
+    {53, 2, O_SPIKE},
+    {53, 7, O_BLOCK},
+    {54, 1, O_BLOCK},
+    {54, 2, O_SPIKE},
+    {54, 7, O_BLOCK},
+    {55, 1, O_BLOCK},
+    {55, 2, O_SPIKE},
+    {56, 0, O_BLOCK},
+    {56, 1, O_BLOCK},
+    {56, 2, O_BLOCK},
+    {57, 2, O_BLOCK},
+    {57, 3, O_BLOCK},
+    {57, 4, O_BLOCK},
+    {57, 5, O_BLOCK},
+    {57, 6, O_SPIKE}
+};
+#define NUM_OBJ ((int)(sizeof(level) / sizeof(level[0])))
+#define LEVEL_COLS 67
 
 static u16 buf[SW * SH];      // top screen
 static u16 subbuf[SW * SH];   // bottom screen
@@ -121,10 +146,7 @@ static void resetRun(void) {
     gdir = 1;
 }
 
-static char tileAt(int col) {
-    if (col < 0 || col >= LEVEL_LEN) return '.';
-    return level[col];
-}
+static int tileTop(int row) { return GROUND - (row + 1) * TILE; }
 
 static int overlap(int ax, int ay, int aw, int ah, int bx, int by, int bw, int bh) {
     return ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah;
@@ -176,29 +198,30 @@ static void update(int held) {
     int cc = (wx + TILE / 2) / TILE;
     if (cc != g.lastCol) {
         g.lastCol = cc;
-        char t = tileAt(cc);
-        if (t == 'S') mode = M_GLIDER;
-        else if (t == 'C') mode = M_CUBE;
-        else if (t == 'U') { gdir = -1; g.onGround = 0; }
-        else if (t == 'D') { gdir = 1; g.onGround = 0; }
+        for (int i = 0; i < NUM_OBJ; i++) {
+            if (level[i].col != cc) continue;
+            switch (level[i].type) {
+                case O_GLIDER: mode = M_GLIDER; break;
+                case O_CUBE:   mode = M_CUBE; break;
+                case O_FLIP:   gdir = -1; g.onGround = 0; break;
+                case O_NORMAL: gdir = 1;  g.onGround = 0; break;
+            }
+        }
     }
 
     // obstacles
-    for (int c = wx / TILE; c <= (wx + TILE - 1) / TILE; c++) {
-        char t = tileAt(c);
-        int bx = c * TILE;
-        if (t == '^') {
-            if (overlap(wx + 2, py + 2, TILE - 4, TILE - 4, bx + 5, GROUND - 11, 6, 11))
-                g.dead = 1;
-        } else if (t == 'v') {
-            if (overlap(wx + 2, py + 2, TILE - 4, TILE - 4, bx + 5, CEIL, 6, 11))
-                g.dead = 1;
-        } else if (t == '#' || t == '=' || t == 'x' || t == 'X') {
-            int h = (t == '#' || t == 'x') ? 1 : 2;
-            int top, bot;
-            if (t == '#' || t == '=') { top = GROUND - h * TILE; bot = GROUND; }
-            else                      { top = CEIL; bot = CEIL + h * TILE; }
-            if (overlap(wx, py, TILE, TILE, bx, top, TILE, bot - top)) {
+    for (int i = 0; i < NUM_OBJ; i++) {
+        const Obj *o = &level[i];
+        int bx = o->col * TILE;
+        if (bx + TILE <= wx || bx >= wx + TILE) continue;
+        int top = tileTop(o->row);
+        if (o->type == O_SPIKE) {
+            if (overlap(wx + 2, py + 2, TILE - 4, TILE - 4, bx + 5, top + 5, 6, 11)) g.dead = 1;
+        } else if (o->type == O_SPIKE_DN) {
+            if (overlap(wx + 2, py + 2, TILE - 4, TILE - 4, bx + 5, top, 6, 11)) g.dead = 1;
+        } else if (o->type == O_BLOCK) {
+            int bot = top + TILE;
+            if (overlap(wx, py, TILE, TILE, bx, top, TILE, TILE)) {
                 int landed = 0;
                 if (gdir == 1) {
                     if (g.vy >= 0 && prevBottom <= top + 4) {
@@ -219,7 +242,7 @@ static void update(int held) {
     }
     g.py = py << 8;
 
-    if (wx > LEVEL_LEN * TILE) resetRun();    // finished: loop
+    if (wx > LEVEL_COLS * TILE) resetRun();   // finished: loop
 }
 
 static void spikeDown(int x, int y, u16 c) {      // 16x16 triangle, apex down
@@ -251,28 +274,23 @@ static void drawGame(void) {
     rect(0, CEIL - 2, SW, 2, COL(0, 28, 31));
 
     int s = g.scroll >> 8;
-    int first = s / TILE, shift = s % TILE;
-    for (int i = 0; i <= SW / TILE + 1; i++) {
-        int sx = i * TILE - shift;
-        char t = tileAt(first + i);
-        if (t == '^') spike(sx, GROUND - TILE, COL(31, 6, 10));
-        else if (t == 'v') spikeDown(sx, CEIL, COL(31, 6, 10));
-        else if (t == '#' || t == '=') {
-            int h = (t == '#') ? 1 : 2;
-            for (int k = 0; k < h; k++) {
-                rect(sx, GROUND - (k + 1) * TILE, TILE, TILE, COL(6, 6, 14));
-                rect(sx + 1, GROUND - (k + 1) * TILE + 1, TILE - 2, TILE - 2, COL(12, 12, 26));
-            }
-        } else if (t == 'x' || t == 'X') {
-            int h = (t == 'x') ? 1 : 2;
-            for (int k = 0; k < h; k++) {
-                rect(sx, CEIL + k * TILE, TILE, TILE, COL(6, 6, 14));
-                rect(sx + 1, CEIL + k * TILE + 1, TILE - 2, TILE - 2, COL(12, 12, 26));
-            }
-        } else if (t == 'S') portal(sx, COL(31, 6, 22));
-        else if (t == 'C') portal(sx, COL(31, 18, 0));
-        else if (t == 'U') portal(sx, COL(0, 26, 31));
-        else if (t == 'D') portal(sx, COL(6, 10, 31));
+    for (int i = 0; i < NUM_OBJ; i++) {
+        const Obj *o = &level[i];
+        int sx = o->col * TILE - s;
+        if (sx < -TILE || sx >= SW) continue;
+        int top = tileTop(o->row);
+        switch (o->type) {
+            case O_BLOCK:
+                rect(sx, top, TILE, TILE, COL(6, 6, 14));
+                rect(sx + 1, top + 1, TILE - 2, TILE - 2, COL(12, 12, 26));
+                break;
+            case O_SPIKE:    spike(sx, top, COL(31, 6, 10)); break;
+            case O_SPIKE_DN: spikeDown(sx, top, COL(31, 6, 10)); break;
+            case O_GLIDER:   portal(sx, COL(31, 6, 22)); break;
+            case O_CUBE:     portal(sx, COL(31, 18, 0)); break;
+            case O_FLIP:     portal(sx, COL(0, 26, 31)); break;
+            case O_NORMAL:   portal(sx, COL(6, 10, 31)); break;
+        }
     }
 
     int py = g.py >> 8;
@@ -299,7 +317,7 @@ static void drawGame(void) {
         }
     }
 
-    int prog = ((g.scroll >> 8) * (SW - 16)) / (LEVEL_LEN * TILE);
+    int prog = ((g.scroll >> 8) * (SW - 16)) / (LEVEL_COLS * TILE);
     if (prog > SW - 16) prog = SW - 16;
     rect(8, 8, SW - 16, 4, COL(4, 4, 8));
     rect(8, 8, prog, 4, COL(0, 28, 12));
