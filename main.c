@@ -12,7 +12,11 @@
 #define PLAYER_X 48          // fixed on-screen x of the cube
 #define SPEED 640            // 8.8 fixed: 2.5 px / frame
 #define GRAVITY 64           // 8.8 fixed: 0.25 px / frame^2
-#define JUMP_VEL (-1150)     // 8.8 fixed: ~ -4.5 px / frame
+#define JUMP_VEL 1150        // 8.8 fixed: ~ 4.5 px / frame (direction depends on gravity)
+#define CEIL 24              // y of the ceiling
+#define GL_UP 52             // glider thrust (8.8 fixed)
+#define GL_DOWN 44           // glider fall (8.8 fixed)
+#define GL_MAX 640           // glider max vertical speed (8.8 fixed)
 
 // Button rectangle on the bottom screen
 #define BTN_X 68
@@ -20,13 +24,19 @@
 #define BTN_W 120
 #define BTN_H 56
 
-// Level legend:  .  empty    ^  spike    #  block (1 high)    =  block (2 high)
+// Level legend:
+//   .  empty         ^  floor spike       v  ceiling spike
+//   #  block (1 high) =  block (2 high)    x  ceiling block (1)   X  ceiling block (2)
+//   S  glider portal    C  cube portal
+//   U  flip portal (gravity up)   D  gravity-down portal
 static const char level[] =
     "................"
     "....^.....^^....^....#...^..^^...=....^....#.#.#....^"
     "..=.=....^^^.....#..^....==....^.^.^....#=..^^.....#"
     "...=...^....^^..#.#.=.=.^^^......=#....^.^..^......="
     "......^^..#.....^....###....^.^....=..=..^^^.....^..."
+    "......S.........^.....x.....=.....X.....vv.....##....x.....^...C......"
+    "........U.......x...v.....X.......^....D.........."
     "................";
 
 #define LEVEL_LEN ((int)(sizeof(level) - 1))
@@ -89,8 +99,11 @@ static void drawText(const char *s, int x, int y, int scale, u16 c) {
 }
 
 // ---------- game state ----------
-typedef struct { int scroll, py, vy, onGround, dead, deadTimer; } Game;
+typedef struct { int scroll, py, vy, onGround, dead, deadTimer, lastCol, thrust; } Game;
 static Game g;
+enum { M_CUBE, M_GLIDER };
+static int mode = M_CUBE;
+static int gdir = 1;                  // 1 = gravity down, -1 = gravity up
 enum { STATE_MENU, STATE_PLAY };
 static int state = STATE_MENU;
 static int ignoreJump = 0;
@@ -102,6 +115,10 @@ static void resetRun(void) {
     g.onGround = 1;
     g.dead = 0;
     g.deadTimer = 0;
+    g.lastCol = -1;
+    g.thrust = 0;
+    mode = M_CUBE;
+    gdir = 1;
 }
 
 static char tileAt(int col) {
@@ -119,41 +136,106 @@ static void update(int held) {
         return;
     }
 
-    if (held && g.onGround) { g.vy = JUMP_VEL; g.onGround = 0; }
+    int oldpy = g.py >> 8;
+    int prevTop = oldpy, prevBottom = oldpy + TILE;
 
-    int prevBottom = (g.py >> 8) + TILE;
+    g.thrust = 0;
+    if (mode == M_CUBE) {
+        if (held && g.onGround) { g.vy = -gdir * JUMP_VEL; g.onGround = 0; }
+        g.vy += gdir * GRAVITY;
+        if (g.vy > 1536) g.vy = 1536;
+        if (g.vy < -1536) g.vy = -1536;
+    } else {
+        int a = held ? -GL_UP : GL_DOWN;
+        g.thrust = held;
+        g.vy += gdir * a;
+        if (g.vy > GL_MAX) g.vy = GL_MAX;
+        if (g.vy < -GL_MAX) g.vy = -GL_MAX;
+    }
+
     g.scroll += SPEED;
-    g.vy += GRAVITY;
-    if (g.vy > 1536) g.vy = 1536;
     g.py += g.vy;
     g.onGround = 0;
 
     int wx = (g.scroll >> 8) + PLAYER_X;      // player's world x
     int py = g.py >> 8;
 
-    if (py + TILE >= GROUND) { py = GROUND - TILE; g.vy = 0; g.onGround = 1; }
+    // floor and ceiling
+    if (py + TILE >= GROUND) {
+        py = GROUND - TILE;
+        if (g.vy > 0) g.vy = 0;
+        if (gdir == 1) g.onGround = 1;
+    }
+    if (py <= CEIL) {
+        py = CEIL;
+        if (g.vy < 0) g.vy = 0;
+        if (gdir == -1) g.onGround = 1;
+    }
 
+    // portals trigger when the cube's centre crosses their column
+    int cc = (wx + TILE / 2) / TILE;
+    if (cc != g.lastCol) {
+        g.lastCol = cc;
+        char t = tileAt(cc);
+        if (t == 'S') mode = M_GLIDER;
+        else if (t == 'C') mode = M_CUBE;
+        else if (t == 'U') { gdir = -1; g.onGround = 0; }
+        else if (t == 'D') { gdir = 1; g.onGround = 0; }
+    }
+
+    // obstacles
     for (int c = wx / TILE; c <= (wx + TILE - 1) / TILE; c++) {
         char t = tileAt(c);
         int bx = c * TILE;
         if (t == '^') {
             if (overlap(wx + 2, py + 2, TILE - 4, TILE - 4, bx + 5, GROUND - 11, 6, 11))
                 g.dead = 1;
-        } else if (t == '#' || t == '=') {
-            int h = (t == '#') ? 1 : 2;
-            int top = GROUND - h * TILE;
-            if (overlap(wx, py, TILE, TILE, bx, top, TILE, h * TILE)) {
-                if (g.vy >= 0 && prevBottom <= top + 4) {
-                    py = top - TILE; g.vy = 0; g.onGround = 1;
+        } else if (t == 'v') {
+            if (overlap(wx + 2, py + 2, TILE - 4, TILE - 4, bx + 5, CEIL, 6, 11))
+                g.dead = 1;
+        } else if (t == '#' || t == '=' || t == 'x' || t == 'X') {
+            int h = (t == '#' || t == 'x') ? 1 : 2;
+            int top, bot;
+            if (t == '#' || t == '=') { top = GROUND - h * TILE; bot = GROUND; }
+            else                      { top = CEIL; bot = CEIL + h * TILE; }
+            if (overlap(wx, py, TILE, TILE, bx, top, TILE, bot - top)) {
+                int landed = 0;
+                if (gdir == 1) {
+                    if (g.vy >= 0 && prevBottom <= top + 4) {
+                        py = top - TILE; g.vy = 0; g.onGround = 1; landed = 1;
+                    } else if (mode == M_GLIDER && g.vy < 0 && prevTop >= bot - 4) {
+                        py = bot; g.vy = 0; landed = 1;
+                    }
                 } else {
-                    g.dead = 1;
+                    if (g.vy <= 0 && prevTop >= bot - 4) {
+                        py = bot; g.vy = 0; g.onGround = 1; landed = 1;
+                    } else if (mode == M_GLIDER && g.vy > 0 && prevBottom <= top + 4) {
+                        py = top - TILE; g.vy = 0; landed = 1;
+                    }
                 }
+                if (!landed) g.dead = 1;
             }
         }
     }
     g.py = py << 8;
 
     if (wx > LEVEL_LEN * TILE) resetRun();    // finished: loop
+}
+
+static void spikeDown(int x, int y, u16 c) {      // 16x16 triangle, apex down
+    for (int r = 0; r < TILE; r++) {
+        int half = (TILE - 1 - r) / 2 + 1;
+        rect(x + 8 - half, y + r, half * 2, 1, c);
+    }
+}
+
+static void portal(int x, u16 c) {
+    rect(x + 4, CEIL, 8, GROUND - CEIL, c);
+    rect(x + 6, CEIL, 4, GROUND - CEIL, COL(31, 31, 31));
+}
+
+static int fy(int py, int off, int h) {           // y offset that flips with gravity
+    return gdir == 1 ? py + off : py + TILE - off - h;
 }
 
 static void drawGame(void) {
@@ -165,6 +247,8 @@ static void drawGame(void) {
 
     rect(0, GROUND, SW, SH - GROUND, COL(3, 3, 5));
     rect(0, GROUND, SW, 2, COL(0, 28, 31));
+    rect(0, 0, SW, CEIL, COL(3, 3, 5));
+    rect(0, CEIL - 2, SW, 2, COL(0, 28, 31));
 
     int s = g.scroll >> 8;
     int first = s / TILE, shift = s % TILE;
@@ -172,21 +256,40 @@ static void drawGame(void) {
         int sx = i * TILE - shift;
         char t = tileAt(first + i);
         if (t == '^') spike(sx, GROUND - TILE, COL(31, 6, 10));
+        else if (t == 'v') spikeDown(sx, CEIL, COL(31, 6, 10));
         else if (t == '#' || t == '=') {
             int h = (t == '#') ? 1 : 2;
             for (int k = 0; k < h; k++) {
                 rect(sx, GROUND - (k + 1) * TILE, TILE, TILE, COL(6, 6, 14));
                 rect(sx + 1, GROUND - (k + 1) * TILE + 1, TILE - 2, TILE - 2, COL(12, 12, 26));
             }
-        }
+        } else if (t == 'x' || t == 'X') {
+            int h = (t == 'x') ? 1 : 2;
+            for (int k = 0; k < h; k++) {
+                rect(sx, CEIL + k * TILE, TILE, TILE, COL(6, 6, 14));
+                rect(sx + 1, CEIL + k * TILE + 1, TILE - 2, TILE - 2, COL(12, 12, 26));
+            }
+        } else if (t == 'S') portal(sx, COL(31, 6, 22));
+        else if (t == 'C') portal(sx, COL(31, 18, 0));
+        else if (t == 'U') portal(sx, COL(0, 26, 31));
+        else if (t == 'D') portal(sx, COL(6, 10, 31));
     }
 
     int py = g.py >> 8;
     if (!g.dead) {
-        rect(PLAYER_X - 10, py + 6, 8, 4, COL(20, 31, 8));       // little trail
-        rect(PLAYER_X, py, TILE, TILE, COL(31, 24, 0));
-        rect(PLAYER_X + 2, py + 2, TILE - 4, TILE - 4, COL(31, 29, 6));
-        rect(PLAYER_X + 9, py + 5, 3, 3, COL(0, 0, 0));          // eye
+        if (mode == M_CUBE) {
+            rect(PLAYER_X - 10, py + 6, 8, 4, COL(20, 31, 8));       // little trail
+            rect(PLAYER_X, py, TILE, TILE, COL(31, 24, 0));
+            rect(PLAYER_X + 2, py + 2, TILE - 4, TILE - 4, COL(31, 29, 6));
+            rect(PLAYER_X + 9, fy(py, 5, 3), 3, 3, COL(0, 0, 0));    // eye
+        } else {
+            if (g.thrust)
+                rect(PLAYER_X - 8, fy(py, 10, 4), 8, 4, COL(31, 20, 2));   // flame
+            rect(PLAYER_X - 3, fy(py, 3, 8), 5, 8, COL(0, 16, 26));        // tail fin
+            rect(PLAYER_X, fy(py, 5, 8), TILE, 8, COL(0, 26, 31));         // body
+            rect(PLAYER_X + 2, fy(py, 8, 2), TILE - 6, 2, COL(0, 14, 24)); // stripe
+            rect(PLAYER_X + 7, fy(py, 1, 5), 6, 5, COL(31, 29, 6));        // cockpit
+        }
     } else if (g.deadTimer < 12) {
         int r = g.deadTimer * 2;                                  // burst
         for (int i = 0; i < 8; i++) {
