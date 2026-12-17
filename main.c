@@ -14,8 +14,8 @@
 #define TILE 16
 #define PLAYER_X 48          // fixed on-screen x of the cube
 #define SPEED 640            // 8.8 fixed: 2.5 px / frame
-#define GRAVITY 64           // 8.8 fixed: 0.25 px / frame^2
-#define JUMP_VEL 1150        // 8.8 fixed: ~ 4.5 px / frame (direction depends on gravity)
+#define GRAVITY 80           // 8.8 fixed: 0.3125 px / frame^2 (was 64)
+#define JUMP_VEL 1285        // 8.8 fixed: ~5.0 px / frame, keeps the jump ~40 px high (direction depends on gravity)
 #define CEIL 24              // y of the ceiling
 #define GL_UP 52             // glider thrust (8.8 fixed)
 #define GL_DOWN 44           // glider fall (8.8 fixed)
@@ -24,7 +24,7 @@
 #define BALL_KICK 384        // roller push-off speed when flipping (8.8 fixed): 1.5 px / frame
 #define BALL_SPIN 192        // roller roll speed: 1/16 degree per frame (192 = 12 deg)
 #define BUF_FRAMES 6         // a tap a few frames before landing still counts for the roller
-#define ROT_SPEED 40         // cube spin in the air: 1/16 degree per frame (40 = 2.5 deg; ~90 deg per jump)
+#define ROT_SPEED 90         // cube spin in the air: 1/16 degree per frame (90 = 5.6 deg; ~180 deg per jump)
 
 // Main-menu buttons on the bottom screen
 #define BTN_X 68
