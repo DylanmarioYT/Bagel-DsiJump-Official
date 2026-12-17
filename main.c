@@ -2,6 +2,7 @@
 // Menu: tap PLAY on the touchscreen (or press A / START), or ICONS to pick a cube icon.
 // Game: hold or tap A / B / X / Up / touchscreen to jump. START or PAUSE button = pause.
 // SELECT = back to menu.
+// Roller (ball) portal: tap to flip gravity while the ball is touching the floor or ceiling.
 // Level: converted from the player's own Geometry Dash level "Dsi Test L1".
 
 #include <nds.h>
@@ -19,6 +20,10 @@
 #define GL_UP 52             // glider thrust (8.8 fixed)
 #define GL_DOWN 44           // glider fall (8.8 fixed)
 #define GL_MAX 640           // glider max vertical speed (8.8 fixed)
+#define BALL_GRAV 128        // roller gravity (8.8 fixed): 0.5 px / frame^2
+#define BALL_KICK 384        // roller push-off speed when flipping (8.8 fixed): 1.5 px / frame
+#define BALL_SPIN 192        // roller roll speed: 1/16 degree per frame (192 = 12 deg)
+#define BUF_FRAMES 6         // a tap a few frames before landing still counts for the roller
 #define ROT_SPEED 40         // cube spin in the air: 1/16 degree per frame (40 = 2.5 deg; ~90 deg per jump)
 
 // Main-menu buttons on the bottom screen
@@ -50,7 +55,7 @@
 // ---------- level data ----------
 // Imported from the Geometry Dash level "Dsi Test L1" (made by the player).
 // col = tile column, row = tile row counted up from the floor (0 = on the floor).
-enum { O_BLOCK, O_SPIKE, O_SPIKE_DN, O_GLIDER, O_CUBE, O_FLIP, O_NORMAL };
+enum { O_BLOCK, O_SPIKE, O_SPIKE_DN, O_GLIDER, O_CUBE, O_FLIP, O_NORMAL, O_BALL, O_SPIKE_CEIL };
 typedef struct { u16 col; u8 row; u8 type; } Obj;
 static const Obj level[] = {
     {14, 0, O_SPIKE},
@@ -83,10 +88,16 @@ static const Obj level[] = {
     {57, 3, O_BLOCK},
     {57, 4, O_BLOCK},
     {57, 5, O_BLOCK},
-    {57, 6, O_SPIKE}
+    {57, 6, O_SPIKE},
+    // ---- roller (ball) section ----
+    {67, 0, O_BALL},
+    {81, 0, O_SPIKE},
+    {91, 0, O_SPIKE_CEIL},
+    {101, 0, O_SPIKE},
+    {111, 0, O_SPIKE_CEIL}
 };
 #define NUM_OBJ ((int)(sizeof(level) / sizeof(level[0])))
-#define LEVEL_COLS 67
+#define LEVEL_COLS 121
 
 static u16 buf[SW * SH];      // top screen
 static u16 subbuf[SW * SH];   // bottom screen
@@ -474,10 +485,34 @@ static void drawIconRot(int cx, int cy, int idx, int deg, int flipY) {
     }
 }
 
+// Roller: a round ball with a spinning bar so you can see it rolling. (Placeholder art.)
+static void drawBall(int cx, int cy, int deg) {
+    int c = sinD(deg + 90), sn = sinD(deg);
+    for (int j = 0; j < 16; j++) {
+        int y = cy - 8 + j;
+        if (y < 0 || y >= SH) continue;
+        int v = 2 * j - 15;
+        for (int i = 0; i < 16; i++) {
+            int x = cx - 8 + i;
+            if (x < 0 || x >= SW) continue;
+            int u = 2 * i - 15;
+            int r2 = u * u + v * v;
+            if (r2 > 240) continue;                               // outside the circle
+            u16 col;
+            if (r2 > 176) col = COL(0, 0, 0);                     // outline
+            else if (r2 < 20) col = COL(31, 31, 31);              // hub
+            else if (((v * c - u * sn) >> 8) >= -3 && ((v * c - u * sn) >> 8) <= 3)
+                col = COL(0, 31, 31);                             // spinning bar
+            else col = COL(31, 20, 0);                            // body
+            target[y * SW + x] = col;
+        }
+    }
+}
+
 // ---------- game state ----------
-typedef struct { int scroll, py, vy, onGround, dead, deadTimer, lastCol, thrust, rot; } Game;
+typedef struct { int scroll, py, vy, onGround, dead, deadTimer, lastCol, thrust, rot, buffer; } Game;
 static Game g;
-enum { M_CUBE, M_GLIDER };
+enum { M_CUBE, M_GLIDER, M_BALL };
 static int mode = M_CUBE;
 static int gdir = 1;                  // 1 = gravity down, -1 = gravity up
 enum { STATE_MENU, STATE_PLAY, STATE_ICONS, STATE_PAUSED };
@@ -494,6 +529,7 @@ static void resetRun(void) {
     g.lastCol = -1;
     g.thrust = 0;
     g.rot = 0;
+    g.buffer = 0;
     mode = M_CUBE;
     gdir = 1;
 }
@@ -504,7 +540,7 @@ static int overlap(int ax, int ay, int aw, int ah, int bx, int by, int bw, int b
     return ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah;
 }
 
-static void update(int held) {
+static void update(int held, int pressed) {
     if (g.dead) {
         if (++g.deadTimer > 40) resetRun();
         return;
@@ -514,11 +550,24 @@ static void update(int held) {
     int prevTop = oldpy, prevBottom = oldpy + TILE;
 
     g.thrust = 0;
+    if (mode != M_BALL) g.buffer = 0;
+    else if (pressed) g.buffer = BUF_FRAMES;
     if (mode == M_CUBE) {
         if (held && g.onGround) { g.vy = -gdir * JUMP_VEL; g.onGround = 0; }
         g.vy += gdir * GRAVITY;
         if (g.vy > 1536) g.vy = 1536;
         if (g.vy < -1536) g.vy = -1536;
+    } else if (mode == M_BALL) {
+        if (g.buffer > 0 && g.onGround) {               // tap while touching a surface: flip gravity
+            gdir = -gdir;
+            g.vy = gdir * BALL_KICK;
+            g.onGround = 0;
+            g.buffer = 0;
+        }
+        g.vy += gdir * BALL_GRAV;
+        if (g.vy > 1536) g.vy = 1536;
+        if (g.vy < -1536) g.vy = -1536;
+        if (g.buffer > 0) g.buffer--;
     } else {
         int a = held ? -GL_UP : GL_DOWN;
         g.thrust = held;
@@ -554,6 +603,7 @@ static void update(int held) {
             if (level[i].col != cc) continue;
             switch (level[i].type) {
                 case O_GLIDER: mode = M_GLIDER; break;
+                case O_BALL:   mode = M_BALL; g.buffer = 0; g.rot = 0; break;
                 case O_CUBE:   mode = M_CUBE; break;
                 case O_FLIP:   gdir = -1; g.onGround = 0; break;
                 case O_NORMAL: gdir = 1;  g.onGround = 0; break;
@@ -571,6 +621,8 @@ static void update(int held) {
             if (overlap(wx + 2, py + 2, TILE - 4, TILE - 4, bx + 5, top + 5, 6, 11)) g.dead = 1;
         } else if (o->type == O_SPIKE_DN) {
             if (overlap(wx + 2, py + 2, TILE - 4, TILE - 4, bx + 5, top, 6, 11)) g.dead = 1;
+        } else if (o->type == O_SPIKE_CEIL) {
+            if (overlap(wx + 2, py + 2, TILE - 4, TILE - 4, bx + 5, CEIL, 6, 11)) g.dead = 1;
         } else if (o->type == O_BLOCK) {
             int bot = top + TILE;
             if (overlap(wx, py, TILE, TILE, bx, top, TILE, TILE)) {
@@ -598,6 +650,8 @@ static void update(int held) {
     if (mode == M_CUBE) {
         if (g.onGround) g.rot = (((g.rot + 720) / 1440) % 4) * 1440;
         else g.rot = (g.rot + ROT_SPEED) % 5760;
+    } else if (mode == M_BALL) {
+        g.rot = (g.rot + gdir * BALL_SPIN + 5760) % 5760;   // roll (reverses on the ceiling)
     } else {
         g.rot = 0;
     }
@@ -650,6 +704,8 @@ static void drawGame(void) {
             case O_CUBE:     portal(sx, COL(31, 18, 0)); break;
             case O_FLIP:     portal(sx, COL(0, 26, 31)); break;
             case O_NORMAL:   portal(sx, COL(6, 10, 31)); break;
+            case O_BALL:     portal(sx, COL(20, 6, 31)); break;
+            case O_SPIKE_CEIL: spikeDown(sx, CEIL, COL(31, 6, 10)); break;
         }
     }
 
@@ -659,6 +715,8 @@ static void drawGame(void) {
             rect(PLAYER_X - 10, py + 6, 8, 4, COL(20, 31, 8));       // little trail
             int deg = g.rot >> 4;                                    // 1/16 degree -> degrees
             drawIconRot(PLAYER_X + 8, py + 8, selIcon, gdir == 1 ? deg : -deg, gdir == -1);
+        } else if (mode == M_BALL) {
+            drawBall(PLAYER_X + 8, py + 8, g.rot >> 4);
         } else {
             if (g.thrust)
                 rect(PLAYER_X - 8, fy(py, 10, 4), 8, 4, COL(31, 20, 2));   // flame
@@ -905,12 +963,15 @@ int main(void) {
 
         int jump = (held & (KEY_A | KEY_B | KEY_UP | KEY_X)) != 0 ||
                    ((held & KEY_TOUCH) && !onPause);
+        int jumpDown = (down & (KEY_A | KEY_B | KEY_UP | KEY_X)) != 0 ||
+                       ((down & KEY_TOUCH) && !onPause);
         if (ignoreJump) {
             if (!jump) ignoreJump = 0;
             jump = 0;
+            jumpDown = 0;
         }
 
-        update(jump);
+        update(jump, jumpDown);
         target = buf;
         drawGame();
 
