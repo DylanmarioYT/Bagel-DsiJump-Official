@@ -2,6 +2,7 @@
 // Menu: tap PLAY on the touchscreen (or press A / START), or ICONS to pick a cube icon.
 // Game: hold or tap A / B / X / Up / touchscreen to jump. START or PAUSE button = pause.
 // SELECT = back to menu.
+// Main menu: LEFT / RIGHT (or the arrow buttons) choose the level.
 // Roller (ball) portal: tap to flip gravity while the ball is touching the floor or ceiling.
 // Level: converted from the player's own Geometry Dash level "Dsi Test L1".
 
@@ -15,8 +16,9 @@
 #define PLAYER_X 48          // fixed on-screen x of the cube
 #define SPEED 640            // 8.8 fixed: 2.5 px / frame
 #define GRAVITY 80           // 8.8 fixed: 0.3125 px / frame^2 (was 64)
-#define JUMP_VEL 1285        // 8.8 fixed: ~5.0 px / frame, keeps the jump ~40 px high (direction depends on gravity)
-#define CEIL 24              // y of the ceiling
+#define JUMP_VEL 1190        // 8.8 fixed: ~4.65 px / frame -> jump peak ~34 px (2.1 blocks, like the original game)
+static int ceilY = 24;                // y of the ceiling (set per level)
+#define CEIL ceilY
 #define GL_UP 52             // glider thrust (8.8 fixed)
 #define GL_DOWN 44           // glider fall (8.8 fixed)
 #define GL_MAX 640           // glider max vertical speed (8.8 fixed)
@@ -24,7 +26,7 @@
 #define BALL_KICK 384        // roller push-off speed when flipping (8.8 fixed): 1.5 px / frame
 #define BALL_SPIN 192        // roller roll speed: 1/16 degree per frame (192 = 12 deg)
 #define BUF_FRAMES 6         // a tap a few frames before landing still counts for the roller
-#define ROT_SPEED 90         // cube spin in the air: 1/16 degree per frame (90 = 5.6 deg; ~180 deg per jump)
+#define ROT_SPEED 96         // cube spin in the air: 1/16 degree per frame (96 = 6 deg; ~180 deg per jump)
 
 // Main-menu buttons on the bottom screen
 #define BTN_X 68
@@ -32,6 +34,13 @@
 #define BTN_H 48
 #define PLAY_Y 28
 #define ICONS_Y 100
+
+// Level picker strip on the main menu (bottom screen)
+#define LV_Y 162
+#define LV_H 26
+#define LV_W 30
+#define LV_LX 50
+#define LV_RX 176
 
 // In-game bottom screen: progress bar + pause / resume buttons
 #define PB_X 16
@@ -57,7 +66,7 @@
 // col = tile column, row = tile row counted up from the floor (0 = on the floor).
 enum { O_BLOCK, O_SPIKE, O_SPIKE_DN, O_GLIDER, O_CUBE, O_FLIP, O_NORMAL, O_BALL, O_SPIKE_CEIL };
 typedef struct { u16 col; u8 row; u8 type; } Obj;
-static const Obj level[] = {
+static const Obj level1[] = {
     {14, 0, O_SPIKE},
     {15, 0, O_SPIKE},
     {26, 0, O_SPIKE},
@@ -96,8 +105,187 @@ static const Obj level[] = {
     {101, 0, O_SPIKE},
     {111, 0, O_SPIKE_CEIL}
 };
-#define NUM_OBJ ((int)(sizeof(level) / sizeof(level[0])))
-#define LEVEL_COLS 121
+
+// "Dsi test 2": cube staircase, glider section, then a roller section. Uses the full screen height.
+static const Obj level2[] = {
+    {9, 0, O_SPIKE},
+    {17, 0, O_SPIKE},
+    {18, 0, O_SPIKE},
+    {24, 0, O_BLOCK},
+    {24, 1, O_BLOCK},
+    {26, 0, O_BLOCK},
+    {31, 0, O_SPIKE},
+    {32, 0, O_SPIKE},
+    {33, 0, O_SPIKE},
+    {39, 0, O_SPIKE},
+    {40, 0, O_SPIKE},
+    {41, 0, O_SPIKE},
+    {46, 0, O_BLOCK},
+    {46, 1, O_BLOCK},
+    {50, 0, O_BLOCK},
+    {50, 1, O_BLOCK},
+    {50, 2, O_BLOCK},
+    {54, 0, O_BLOCK},
+    {54, 1, O_BLOCK},
+    {54, 2, O_BLOCK},
+    {54, 3, O_BLOCK},
+    {58, 0, O_BLOCK},
+    {58, 1, O_BLOCK},
+    {58, 2, O_BLOCK},
+    {58, 3, O_BLOCK},
+    {58, 4, O_BLOCK},
+    {62, 0, O_BLOCK},
+    {62, 1, O_BLOCK},
+    {62, 2, O_BLOCK},
+    {62, 3, O_BLOCK},
+    {62, 4, O_BLOCK},
+    {62, 5, O_BLOCK},
+    {63, 5, O_BLOCK},
+    {64, 0, O_BLOCK},
+    {64, 1, O_BLOCK},
+    {64, 2, O_BLOCK},
+    {64, 3, O_BLOCK},
+    {64, 5, O_BLOCK},
+    {65, 3, O_BLOCK},
+    {65, 5, O_BLOCK},
+    {66, 0, O_BLOCK},
+    {66, 1, O_BLOCK},
+    {66, 3, O_BLOCK},
+    {66, 5, O_BLOCK},
+    {67, 1, O_BLOCK},
+    {67, 3, O_BLOCK},
+    {67, 5, O_BLOCK},
+    {67, 6, O_SPIKE},
+    {68, 1, O_BLOCK},
+    {68, 3, O_BLOCK},
+    {68, 5, O_BLOCK},
+    {68, 6, O_SPIKE},
+    {69, 1, O_BLOCK},
+    {69, 3, O_BLOCK},
+    {69, 5, O_BLOCK},
+    {69, 6, O_SPIKE},
+    {70, 0, O_BLOCK},
+    {70, 1, O_BLOCK},
+    {70, 3, O_BLOCK},
+    {70, 5, O_BLOCK},
+    {71, 3, O_BLOCK},
+    {71, 5, O_BLOCK},
+    {72, 0, O_BLOCK},
+    {72, 1, O_BLOCK},
+    {72, 2, O_BLOCK},
+    {72, 3, O_BLOCK},
+    {72, 5, O_BLOCK},
+    {73, 5, O_BLOCK},
+    {74, 0, O_BLOCK},
+    {74, 1, O_BLOCK},
+    {74, 2, O_BLOCK},
+    {74, 3, O_BLOCK},
+    {74, 4, O_BLOCK},
+    {74, 5, O_BLOCK},
+    {75, 7, O_GLIDER},
+    {80, 0, O_BLOCK},
+    {80, 1, O_BLOCK},
+    {80, 2, O_BLOCK},
+    {80, 3, O_BLOCK},
+    {80, 4, O_BLOCK},
+    {80, 5, O_BLOCK},
+    {80, 6, O_SPIKE},
+    {84, 8, O_SPIKE_DN},
+    {84, 9, O_BLOCK},
+    {88, 0, O_BLOCK},
+    {88, 1, O_BLOCK},
+    {88, 2, O_BLOCK},
+    {88, 3, O_BLOCK},
+    {88, 4, O_BLOCK},
+    {88, 5, O_BLOCK},
+    {88, 6, O_SPIKE},
+    {92, 8, O_SPIKE_DN},
+    {92, 9, O_BLOCK},
+    {94, 0, O_BLOCK},
+    {94, 1, O_BLOCK},
+    {94, 2, O_BLOCK},
+    {94, 3, O_BLOCK},
+    {94, 4, O_BLOCK},
+    {94, 6, O_BALL},
+    {95, 4, O_BLOCK},
+    {95, 8, O_BLOCK},
+    {95, 9, O_BLOCK},
+    {96, 4, O_BLOCK},
+    {96, 8, O_BLOCK},
+    {97, 4, O_BLOCK},
+    {97, 8, O_BLOCK},
+    {98, 4, O_BLOCK},
+    {98, 8, O_BLOCK},
+    {99, 4, O_BLOCK},
+    {99, 5, O_SPIKE},
+    {99, 8, O_BLOCK},
+    {100, 4, O_BLOCK},
+    {100, 8, O_BLOCK},
+    {101, 4, O_BLOCK},
+    {101, 8, O_BLOCK},
+    {102, 4, O_BLOCK},
+    {102, 8, O_BLOCK},
+    {103, 4, O_BLOCK},
+    {103, 8, O_BLOCK},
+    {104, 0, O_BLOCK},
+    {104, 1, O_BLOCK},
+    {104, 2, O_BLOCK},
+    {104, 3, O_BLOCK},
+    {104, 4, O_BLOCK},
+    {104, 7, O_SPIKE_DN},
+    {104, 8, O_BLOCK},
+    {105, 0, O_BLOCK},
+    {105, 8, O_BLOCK},
+    {105, 9, O_BLOCK},
+    {106, 0, O_BLOCK},
+    {106, 1, O_BLOCK},
+    {106, 2, O_BLOCK},
+    {106, 3, O_BLOCK},
+    {107, 3, O_BLOCK},
+    {107, 9, O_BLOCK},
+    {108, 3, O_BLOCK},
+    {108, 9, O_BLOCK},
+    {109, 3, O_BLOCK},
+    {109, 4, O_SPIKE},
+    {109, 9, O_BLOCK},
+    {110, 3, O_BLOCK},
+    {110, 9, O_BLOCK},
+    {111, 3, O_BLOCK},
+    {111, 9, O_BLOCK},
+    {112, 3, O_BLOCK},
+    {112, 9, O_BLOCK},
+    {113, 3, O_BLOCK},
+    {113, 9, O_BLOCK},
+    {114, 0, O_BLOCK},
+    {114, 1, O_BLOCK},
+    {114, 2, O_BLOCK},
+    {114, 3, O_BLOCK},
+    {114, 9, O_BLOCK},
+    {115, 9, O_BLOCK},
+    {116, 9, O_BLOCK},
+    {117, 8, O_SPIKE_DN},
+    {117, 9, O_BLOCK}
+};
+
+typedef struct { const Obj *objs; int count; int cols; int ceil; } LevelInfo;
+static const LevelInfo levels[] = {
+    { level1, (int)(sizeof(level1) / sizeof(level1[0])), 121, 24 },   // Dsi Test L1
+    { level2, (int)(sizeof(level2) / sizeof(level2[0])), 127, 0 },    // Dsi test 2
+};
+#define NUM_LEVELS ((int)(sizeof(levels) / sizeof(levels[0])))
+
+static const Obj *level = level1;
+static int numObj, levelCols;
+#define NUM_OBJ numObj
+#define LEVEL_COLS levelCols
+static int selLevel = 0;
+
+static void setLevel(int i) {
+    level = levels[i].objs;
+    numObj = levels[i].count;
+    levelCols = levels[i].cols;
+    ceilY = levels[i].ceil;
+}
 
 static u16 buf[SW * SH];      // top screen
 static u16 subbuf[SW * SH];   // bottom screen
@@ -147,6 +335,17 @@ static const Glyph font[] = {
     {'U', {0x11,0x11,0x11,0x11,0x11,0x11,0x0E,0x00,0x00}},
     {'E', {0x1F,0x10,0x10,0x1E,0x10,0x10,0x1F,0x00,0x00}},
     {'M', {0x11,0x1B,0x15,0x15,0x11,0x11,0x11,0x00,0x00}},
+    {'0', {0x0E,0x11,0x13,0x15,0x19,0x11,0x0E,0x00,0x00}},
+    {'1', {0x04,0x0C,0x04,0x04,0x04,0x04,0x0E,0x00,0x00}},
+    {'2', {0x0E,0x11,0x01,0x02,0x04,0x08,0x1F,0x00,0x00}},
+    {'3', {0x1E,0x01,0x01,0x0E,0x01,0x01,0x1E,0x00,0x00}},
+    {'4', {0x02,0x06,0x0A,0x12,0x1F,0x02,0x02,0x00,0x00}},
+    {'5', {0x1F,0x10,0x1E,0x01,0x01,0x11,0x0E,0x00,0x00}},
+    {'6', {0x06,0x08,0x10,0x1E,0x11,0x11,0x0E,0x00,0x00}},
+    {'7', {0x1F,0x01,0x02,0x04,0x08,0x08,0x08,0x00,0x00}},
+    {'8', {0x0E,0x11,0x11,0x0E,0x11,0x11,0x0E,0x00,0x00}},
+    {'9', {0x0E,0x11,0x11,0x0F,0x01,0x02,0x0C,0x00,0x00}},
+    {'V', {0x11,0x11,0x11,0x11,0x11,0x0A,0x04,0x00,0x00}},
 };
 
 static int textWidth(const char *s, int scale) { return ((int)strlen(s) * 6 - 1) * scale; }
@@ -789,13 +988,13 @@ static void update(int held, int pressed) {
                 if (gdir == 1) {
                     if (g.vy >= 0 && prevBottom <= top + 4) {
                         py = top - TILE; g.vy = 0; g.onGround = 1; landed = 1;
-                    } else if (mode == M_GLIDER && g.vy < 0 && prevTop >= bot - 4) {
+                    } else if (g.vy < 0 && prevTop >= bot - 4) {
                         py = bot; g.vy = 0; landed = 1;
                     }
                 } else {
                     if (g.vy <= 0 && prevTop >= bot - 4) {
                         py = bot; g.vy = 0; g.onGround = 1; landed = 1;
-                    } else if (mode == M_GLIDER && g.vy > 0 && prevBottom <= top + 4) {
+                    } else if (g.vy > 0 && prevBottom <= top + 4) {
                         py = top - TILE; g.vy = 0; landed = 1;
                     }
                 }
@@ -803,7 +1002,7 @@ static void update(int held, int pressed) {
             }
         }
     }
-    g.py = py << 8;
+    if (py != (g.py >> 8)) g.py = py << 8;     // keep the sub-pixel position unless something moved the cube
 
     // cube spin: turn while airborne, snap to the nearest quarter turn on landing
     if (mode == M_CUBE) {
@@ -923,6 +1122,22 @@ static void drawMenuBottom(int tx, int ty) {
                hit(tx, ty, BTN_X, PLAY_Y, BTN_W, BTN_H));
     drawButton(ICONS_Y, "ICONS", COL(0, 14, 26), COL(0, 8, 16),
                hit(tx, ty, BTN_X, ICONS_Y, BTN_W, BTN_H));
+
+    // level picker: [<]  LEVEL n  [>]
+    for (int side = 0; side < 2; side++) {
+        int x = side ? LV_RX : LV_LX;
+        int pressed = hit(tx, ty, x, LV_Y, LV_W, LV_H);
+        rect(x - 2, LV_Y - 2, LV_W + 4, LV_H + 4, COL(0, 28, 12));
+        rect(x, LV_Y, LV_W, LV_H, pressed ? COL(0, 8, 16) : COL(0, 14, 26));
+        int cx = x + LV_W / 2, cy = LV_Y + LV_H / 2;
+        for (int c = 0; c < 8; c++) {                           // little triangle
+            int half = side ? 8 - c : c + 1;
+            rect(cx - 4 + c, cy - half, 1, half * 2, COL(31, 31, 31));
+        }
+    }
+    char label[8] = "LEVEL 1";
+    label[6] = (char)('1' + selLevel);
+    drawText(label, (SW - textWidth(label, 2)) / 2, LV_Y + (LV_H - 14) / 2, 2, COL(31, 31, 31));
     target = buf;
 }
 
@@ -1003,6 +1218,7 @@ static void enterPause(void) {
 }
 
 static void startGame(void) {
+    setLevel(selLevel);
     resetRun();
     state = STATE_PLAY;
     ignoreJump = 1;                       // don't jump from the tap that pressed PLAY
@@ -1024,6 +1240,7 @@ int main(void) {
 
     loadLogo();
     loadBackground();
+    setLevel(selLevel);
     resetRun();
     int dirty = 1;
 
@@ -1042,6 +1259,10 @@ int main(void) {
         if (state == STATE_MENU) {
             int onPlay = hit(tx, ty, BTN_X, PLAY_Y, BTN_W, BTN_H);
             int onIcons = hit(tx, ty, BTN_X, ICONS_Y, BTN_W, BTN_H);
+            if (((down & KEY_TOUCH) && hit(tx, ty, LV_LX, LV_Y, LV_W, LV_H)) || (down & KEY_LEFT))
+                selLevel = (selLevel + NUM_LEVELS - 1) % NUM_LEVELS;
+            if (((down & KEY_TOUCH) && hit(tx, ty, LV_RX, LV_Y, LV_W, LV_H)) || (down & KEY_RIGHT))
+                selLevel = (selLevel + 1) % NUM_LEVELS;
 
             if (((down & KEY_TOUCH) && onPlay) || (down & (KEY_A | KEY_START))) {
                 startGame();
