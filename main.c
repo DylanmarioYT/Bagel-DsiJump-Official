@@ -2,7 +2,7 @@
 // Menu: tap PLAY on the touchscreen (or press A / START), or ICONS to pick a cube icon.
 // Game: hold or tap A / B / X / Up / touchscreen to jump. START or PAUSE button = pause.
 // SELECT = back to menu.
-// Main menu: LEFT / RIGHT (or the arrow buttons) choose the level.
+// PLAY opens the level select: LEFT / RIGHT choose a level, A or the play button starts it.
 // Roller (ball) portal: tap to flip gravity while the ball is touching the floor or ceiling.
 // Level: converted from the player's own Geometry Dash level "Dsi Test L1".
 
@@ -272,10 +272,10 @@ static const Obj level2[] = {
     {117, 9, O_BLOCK}
 };
 
-typedef struct { const Obj *objs; int count; int cols; int ceil; } LevelInfo;
+typedef struct { const Obj *objs; int count; int cols; int ceil; const char *name; } LevelInfo;
 static const LevelInfo levels[] = {
-    { level1, (int)(sizeof(level1) / sizeof(level1[0])), 121, 24 },   // Dsi Test L1
-    { level2, (int)(sizeof(level2) / sizeof(level2[0])), 127, 0 },    // Dsi test 2
+    { level1, (int)(sizeof(level1) / sizeof(level1[0])), 121, 24, "DSI TEST L1" },
+    { level2, (int)(sizeof(level2) / sizeof(level2[0])), 127, 0, "DSI TEST 2" },
 };
 #define NUM_LEVELS ((int)(sizeof(levels) / sizeof(levels[0])))
 
@@ -284,6 +284,7 @@ static int numObj, levelCols;
 #define NUM_OBJ numObj
 #define LEVEL_COLS levelCols
 static int selLevel = 0;
+static int bestPct[NUM_LEVELS];          // best progress per level, 0-100 (kept until the DS is switched off)
 
 static void setLevel(int i) {
     level = levels[i].objs;
@@ -603,6 +604,17 @@ static const Glyph font[] = {
     {'U', {0x11,0x11,0x11,0x11,0x11,0x11,0x0E,0x00,0x00}},
     {'E', {0x1F,0x10,0x10,0x1E,0x10,0x10,0x1F,0x00,0x00}},
     {'M', {0x11,0x1B,0x15,0x15,0x11,0x11,0x11,0x00,0x00}},
+    {'F', {0x1F,0x10,0x10,0x1E,0x10,0x10,0x10,0x00,0x00}},
+    {'G', {0x0E,0x11,0x10,0x17,0x11,0x11,0x0F,0x00,0x00}},
+    {'H', {0x11,0x11,0x11,0x1F,0x11,0x11,0x11,0x00,0x00}},
+    {'J', {0x07,0x02,0x02,0x02,0x02,0x12,0x0C,0x00,0x00}},
+    {'Q', {0x0E,0x11,0x11,0x11,0x15,0x12,0x0D,0x00,0x00}},
+    {'R', {0x1E,0x11,0x11,0x1E,0x14,0x12,0x11,0x00,0x00}},
+    {'T', {0x1F,0x04,0x04,0x04,0x04,0x04,0x04,0x00,0x00}},
+    {'W', {0x11,0x11,0x11,0x15,0x15,0x1B,0x11,0x00,0x00}},
+    {'X', {0x11,0x11,0x0A,0x04,0x0A,0x11,0x11,0x00,0x00}},
+    {'Z', {0x1F,0x01,0x02,0x04,0x08,0x10,0x1F,0x00,0x00}},
+    {'%', {0x19,0x1A,0x02,0x04,0x08,0x0B,0x13,0x00,0x00}},
     {'0', {0x0E,0x11,0x13,0x15,0x19,0x11,0x0E,0x00,0x00}},
     {'1', {0x04,0x0C,0x04,0x04,0x04,0x04,0x0E,0x00,0x00}},
     {'2', {0x0E,0x11,0x01,0x02,0x04,0x08,0x1F,0x00,0x00}},
@@ -1177,24 +1189,27 @@ static const u16 shipPx[SHIP_W * SHIP_H] = {      // 0 = transparent
     0x0000,0x0000,0x0000,0x8041,0x8000,0x8000,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000
 };
 
-// The ship with the player's icon (half size, 8x8) sitting in its cockpit.
+// The ship with the player's icon (half size, 8x8) on top of it.
+#define SHIP_PAD 5                              // empty rows above and below the ship (keeps it centred when tilted/flipped)
+#define SHIP_CH (SHIP_H + 2 * SHIP_PAD)
 #define MINI_X 9
-#define MINI_Y 1
-static u16 shipTmp[SHIP_W * SHIP_H];
+#define MINI_Y 0                                // the icon rests on top of the ship
+static u16 shipTmp[SHIP_W * SHIP_CH];
 
 static void buildShipSprite(void) {
-    memcpy(shipTmp, shipPx, sizeof(shipTmp));
+    memset(shipTmp, 0, sizeof(shipTmp));
+    memcpy(&shipTmp[SHIP_PAD * SHIP_W], shipPx, sizeof(shipPx));
     for (int y = 0; y < 8; y++)
         for (int x = 0; x < 8; x++) {
             int v = 0;                                          // first solid pixel of the 2x2 block
             for (int k = 0; k < 4 && !v; k++)
                 v = (iconData[selIcon][2 * y + (k >> 1)] >> (30 - 2 * (2 * x + (k & 1)))) & 3;
             int dx = MINI_X + x, dy = MINI_Y + y;
-            if (v && dx < SHIP_W && dy < SHIP_H) shipTmp[dy * SHIP_W + dx] = iconPal[v];
+            if (v && dx < SHIP_W && dy < SHIP_CH) shipTmp[dy * SHIP_W + dx] = iconPal[v];
         }
 }
 
-// Draw a w x h sprite rotated clockwise by deg around (cx, cy). The sprite may be up to ~22 px wide/tall.
+// Draw a w x h sprite rotated clockwise by deg around (cx, cy). The sprite may be up to ~24 px wide/tall.
 static void drawSpriteRot(const u16 *px, int w, int h, int cx, int cy, int deg, int flipY) {
     int c = sinD(deg + 90), sn = sinD(deg);
     for (int j = 0; j < 32; j++) {
@@ -1221,7 +1236,7 @@ static Game g;
 enum { M_CUBE, M_GLIDER, M_BALL };
 static int mode = M_CUBE;
 static int gdir = 1;                  // 1 = gravity down, -1 = gravity up
-enum { STATE_MENU, STATE_PLAY, STATE_ICONS, STATE_PAUSED };
+enum { STATE_MENU, STATE_PLAY, STATE_ICONS, STATE_PAUSED, STATE_LEVELS };
 static int state = STATE_MENU;
 static int ignoreJump = 0;
 
@@ -1368,7 +1383,10 @@ static void update(int held, int pressed) {
         g.rot = 0;
     }
 
-    if (wx > LEVEL_COLS * TILE) resetRun();   // finished: loop
+    if (wx > LEVEL_COLS * TILE) {             // finished: that's 100%, then loop
+        bestPct[selLevel] = 100;
+        resetRun();
+    }
 }
 
 static void spikeDown(int x, int y, u16 c) {      // textured spike, apex down
@@ -1438,7 +1456,7 @@ static void drawGame(void) {
         } else {
             int tilt = g.vy * 45 / GL_MAX;                 // nose points where the ship is going (+-45 deg)
             buildShipSprite();
-            drawSpriteRot(shipTmp, SHIP_W, SHIP_H, PLAYER_X + 8, py + 8, tilt, gdir == -1);
+            drawSpriteRot(shipTmp, SHIP_W, SHIP_CH, PLAYER_X + 8, py + 8, tilt, gdir == -1);
         }
     } else if (g.deadTimer < 12) {
         int r = g.deadTimer * 2;                                  // burst
@@ -1720,21 +1738,6 @@ static void drawMenuBottom(int tx, int ty) {
     drawText("PLAY", MB_PLAY_X + (MB_SZ - textWidth("PLAY", 2)) / 2, MB_Y + MB_SZ + 10, 2, COL(31, 31, 31));
     drawText("ICONS", MB_ICON_X + (MB_SZ - textWidth("ICONS", 2)) / 2, MB_Y + MB_SZ + 10, 2, COL(31, 31, 31));
 
-    // level picker: [<]  LEVEL n  [>]
-    for (int side = 0; side < 2; side++) {
-        int x = side ? LV_RX : LV_LX;
-        int pressed = hit(tx, ty, x, LV_Y, LV_W, LV_H);
-        rect(x - 2, LV_Y - 2, LV_W + 4, LV_H + 4, COL(0, 28, 12));
-        rect(x, LV_Y, LV_W, LV_H, pressed ? COL(0, 8, 16) : COL(0, 14, 26));
-        int cx = x + LV_W / 2, cy = LV_Y + LV_H / 2;
-        for (int c = 0; c < 8; c++) {                           // little triangle
-            int half = side ? 8 - c : c + 1;
-            rect(cx - 4 + c, cy - half, 1, half * 2, COL(31, 31, 31));
-        }
-    }
-    char label[8] = "LEVEL 1";
-    label[6] = (char)('1' + selLevel);
-    drawText(label, (SW - textWidth(label, 2)) / 2, LV_Y + (LV_H - 14) / 2, 2, COL(31, 31, 31));
     target = buf;
 }
 
@@ -1767,6 +1770,91 @@ static void drawIconsBottom(void) {
     rect(BK_X, BK_Y, BK_W, BK_H, COL(0, 14, 6));
     const char *label = "BACK";
     drawText(label, BK_X + (BK_W - textWidth(label, 2)) / 2, BK_Y + (BK_H - 14) / 2, 2, COL(31, 31, 31));
+    target = buf;
+}
+
+// ---------- level select ----------
+// Top screen: the level card. LEFT / RIGHT on the D-pad (or the arrows on the touch screen) change level.
+// Bottom screen: play button, arrows and BACK.
+#define LS_PLAY_X 84
+#define LS_PLAY_Y 38
+#define LS_ARR_Y 60
+#define LS_ARR_W 40
+#define LS_ARR_H 48
+#define LS_L_X 14
+#define LS_R_X 202
+
+static void drawBigArrow(int x, int cy, int dir) {            // 16 px wide, 32 px tall triangle
+    for (int pass = 0; pass < 2; pass++)
+        for (int c = 0; c < 16; c++) {
+            int half = dir < 0 ? c + 1 : 16 - c;
+            int o = pass == 0 ? 2 : 0;                        // pass 0 = drop shadow
+            rect(x + c + o, cy - half + o, 1, half * 2, pass == 0 ? COL(1, 1, 4) : COL(31, 31, 31));
+        }
+}
+
+static void drawLevelsTop(void) {
+    target = buf;
+    drawBackground(0);
+
+    const int cx = 24, cy = 34, cw = 208, ch = 112;
+    rect(cx - 3, cy - 3, cw + 6, ch + 6, COL(0, 28, 12));                // card border
+    rect(cx, cy, cw, ch, COL(2, 3, 9));                                  // card
+
+    const char *name = levels[selLevel].name;                            // your icon + the level name
+    int tw = textWidth(name, 2);
+    int rx = cx + (cw - (32 + 10 + tw)) / 2, ry = cy + 16;
+    drawIcon(rx, ry, selIcon, 2, 0);
+    drawText(name, rx + 44, ry + 11, 2, COL(3, 2, 8));
+    drawText(name, rx + 42, ry + 9, 2, COL(31, 31, 31));
+
+    drawText("BEST", cx + 12, cy + 60, 2, COL(31, 26, 2));               // best progress bar
+    int bx = cx + 12, by = cy + 78, bw = cw - 24, bh = 18;
+    int pct = bestPct[selLevel];
+    rect(bx - 2, by - 2, bw + 4, bh + 4, COL(0, 28, 12));
+    rect(bx, by, bw, bh, COL(4, 4, 10));
+    rect(bx, by, bw * pct / 100, bh, COL(0, 24, 9));
+    char t[5];
+    int n = 0;
+    if (pct >= 100) { t[n++] = '1'; t[n++] = '0'; t[n++] = '0'; }
+    else { if (pct >= 10) t[n++] = (char)('0' + pct / 10); t[n++] = (char)('0' + pct % 10); }
+    t[n++] = '%';
+    t[n] = 0;
+    int px = bx + (bw - textWidth(t, 2)) / 2, py = by + (bh - 14) / 2;
+    drawText(t, px + 1, py + 1, 2, COL(1, 1, 4));
+    drawText(t, px, py, 2, COL(31, 31, 31));
+
+    drawBigArrow(4, cy + ch / 2, -1);                                    // arrows either side of the card
+    drawBigArrow(SW - 20, cy + ch / 2, 1);
+
+    int dx0 = (SW - (NUM_LEVELS * 12 - 6)) / 2;                          // page dots
+    for (int i = 0; i < NUM_LEVELS; i++)
+        rect(dx0 + i * 12, 160, 6, 6, i == selLevel ? COL(31, 31, 31) : COL(8, 8, 14));
+}
+
+static void drawLevelsBottom(int tx, int ty) {
+    target = subbuf;
+    rect(0, 0, SW, SH, COL(2, 2, 6));
+    int onP = hit(tx, ty, LS_PLAY_X, LS_PLAY_Y, MB_SZ, MB_SZ);
+    blitImg(playBtnPx, MB_SZ, MB_SZ, LS_PLAY_X + 2 * onP, LS_PLAY_Y + 2 * onP);
+    drawText("PLAY", LS_PLAY_X + (MB_SZ - textWidth("PLAY", 2)) / 2, LS_PLAY_Y + MB_SZ + 8, 2, COL(31, 31, 31));
+
+    for (int side = 0; side < 2; side++) {
+        int x = side ? LS_R_X : LS_L_X;
+        int pressed = hit(tx, ty, x, LS_ARR_Y, LS_ARR_W, LS_ARR_H);
+        rect(x - 2, LS_ARR_Y - 2, LS_ARR_W + 4, LS_ARR_H + 4, COL(0, 28, 12));
+        rect(x, LS_ARR_Y, LS_ARR_W, LS_ARR_H, pressed ? COL(0, 8, 16) : COL(0, 14, 26));
+        int mx = x + LS_ARR_W / 2, my = LS_ARR_Y + LS_ARR_H / 2;
+        for (int c = 0; c < 10; c++) {
+            int half = side ? 10 - c : c + 1;
+            rect(mx - 5 + c, my - half, 1, half * 2, COL(31, 31, 31));
+        }
+    }
+
+    int onB = hit(tx, ty, BK_X, BK_Y, BK_W, BK_H);                       // BACK to the main menu
+    rect(BK_X - 2, BK_Y - 2, BK_W + 4, BK_H + 4, COL(0, 28, 12));
+    rect(BK_X, BK_Y, BK_W, BK_H, onB ? COL(0, 8, 16) : COL(0, 14, 6));
+    drawText("BACK", BK_X + (BK_W - textWidth("BACK", 2)) / 2, BK_Y + (BK_H - 14) / 2, 2, COL(31, 31, 31));
     target = buf;
 }
 
@@ -1869,13 +1957,9 @@ int main(void) {
         if (state == STATE_MENU) {
             int onPlay = hit(tx, ty, MB_PLAY_X, MB_Y, MB_SZ, MB_SZ);
             int onIcons = hit(tx, ty, MB_ICON_X, MB_Y, MB_SZ, MB_SZ);
-            if (((down & KEY_TOUCH) && hit(tx, ty, LV_LX, LV_Y, LV_W, LV_H)) || (down & KEY_LEFT))
-                selLevel = (selLevel + NUM_LEVELS - 1) % NUM_LEVELS;
-            if (((down & KEY_TOUCH) && hit(tx, ty, LV_RX, LV_Y, LV_W, LV_H)) || (down & KEY_RIGHT))
-                selLevel = (selLevel + 1) % NUM_LEVELS;
-
             if (((down & KEY_TOUCH) && onPlay) || (down & (KEY_A | KEY_START))) {
-                startGame();
+                state = STATE_LEVELS;                   // PLAY opens the level select
+                dirty = 1;
             } else if ((down & KEY_TOUCH) && onIcons) {
                 state = STATE_ICONS;
                 dirty = 1;
@@ -1886,6 +1970,32 @@ int main(void) {
                 dmaCopy(buf, VRAM_A, sizeof(buf));
                 dmaCopy(subbuf, subGfx, sizeof(subbuf));
             }
+            continue;
+        }
+
+        if (state == STATE_LEVELS) {
+            int prev = selLevel;
+            if (((down & KEY_TOUCH) && hit(tx, ty, LS_L_X, LS_ARR_Y, LS_ARR_W, LS_ARR_H)) || (down & KEY_LEFT))
+                selLevel = (selLevel + NUM_LEVELS - 1) % NUM_LEVELS;
+            if (((down & KEY_TOUCH) && hit(tx, ty, LS_R_X, LS_ARR_Y, LS_ARR_W, LS_ARR_H)) || (down & KEY_RIGHT))
+                selLevel = (selLevel + 1) % NUM_LEVELS;
+            if (selLevel != prev) dirty = 1;
+
+            if (((down & KEY_TOUCH) && hit(tx, ty, LS_PLAY_X, LS_PLAY_Y, MB_SZ, MB_SZ)) || (down & (KEY_A | KEY_START))) {
+                startGame();
+                continue;
+            }
+            if (((down & KEY_TOUCH) && hit(tx, ty, BK_X, BK_Y, BK_W, BK_H)) || (down & KEY_B)) {
+                state = STATE_MENU;
+                continue;
+            }
+
+            int topDirty = dirty;                                        // top screen only redraws on a change
+            if (dirty) { drawLevelsTop(); dirty = 0; }
+            drawLevelsBottom(tx, ty);
+            swiWaitForVBlank();
+            if (topDirty) dmaCopy(buf, VRAM_A, sizeof(buf));
+            dmaCopy(subbuf, subGfx, sizeof(subbuf));
             continue;
         }
 
@@ -1959,6 +2069,12 @@ int main(void) {
         }
 
         update(jump, jumpDown);
+        {
+            int span = levelCols * TILE - PLAYER_X;              // distance from the start to the finish line
+            int pct = ((g.scroll >> 8) * 100) / span;
+            if (pct > 100) pct = 100;
+            if (pct > bestPct[selLevel]) bestPct[selLevel] = pct;
+        }
         target = buf;
         drawGame();
 
