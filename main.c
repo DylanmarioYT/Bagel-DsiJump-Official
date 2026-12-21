@@ -3,6 +3,7 @@
 // Game: hold or tap A / B / X / Up / touchscreen to jump. START or PAUSE button = pause.
 // SELECT = back to menu.
 // PLAY opens the level select: LEFT / RIGHT choose a level, A or the play button starts it.
+// Touch buttons bounce while held and register when you let go. Screens fade to black when switching.
 // Roller (ball) portal: tap to flip gravity while the ball is touching the floor or ceiling.
 // Level: converted from the player's own Geometry Dash level "Dsi Test L1".
 
@@ -17,6 +18,19 @@
 #define SPEED 640            // 8.8 fixed: 2.5 px / frame
 #define GRAVITY 80           // 8.8 fixed: 0.3125 px / frame^2 (was 64)
 #define JUMP_VEL 1190        // 8.8 fixed: ~4.65 px / frame -> jump peak ~34 px (2.1 blocks, like the original game)
+// Background colour: the darkest and brightest parts of the background picture (each channel 0-31).
+#define BG_DARK_R 0
+#define BG_DARK_G 1
+#define BG_DARK_B 3
+#define BG_LIGHT_R 7
+#define BG_LIGHT_G 12
+#define BG_LIGHT_B 24
+#define MAXC(a, b) ((a) > (b) ? (a) : (b))
+#define BG_MAXC MAXC(BG_LIGHT_R, MAXC(BG_LIGHT_G, BG_LIGHT_B))
+// The same colour at full brightness. The ground and the bottom screen are tinted with it so everything matches.
+#define BG_HUE_R (BG_LIGHT_R * 31 / BG_MAXC)
+#define BG_HUE_G (BG_LIGHT_G * 31 / BG_MAXC)
+#define BG_HUE_B (BG_LIGHT_B * 31 / BG_MAXC)
 static int ceilY = 24;                // y of the ceiling (set per level)
 #define CEIL ceilY
 #define GL_UP 52             // glider thrust (8.8 fixed)
@@ -320,9 +334,9 @@ static void rect(int x, int y, int w, int h, u16 c) {
 #define SPIKE_TINT_R 31
 #define SPIKE_TINT_G 31
 #define SPIKE_TINT_B 31
-#define GROUND_TINT_R 31
-#define GROUND_TINT_G 31
-#define GROUND_TINT_B 31
+#define GROUND_TINT_R BG_HUE_R      // the ground follows the background colour
+#define GROUND_TINT_G BG_HUE_G
+#define GROUND_TINT_B BG_HUE_B
 
 // Grey levels 0-31 (255 = transparent for the spike).
 static const u8 blockTex[16 * 16] = {
@@ -895,12 +909,6 @@ static void drawLogo(int x, int y) {
 #define BG_W 288
 #define BG_H 192
 // Colour of the darkest and brightest parts of the picture (each channel 0-31). Change these to re-tint it.
-#define BG_DARK_R 0
-#define BG_DARK_G 1
-#define BG_DARK_B 3
-#define BG_LIGHT_R 7
-#define BG_LIGHT_G 12
-#define BG_LIGHT_B 24
 static const u8 bgRle[] = {
     47,5,1,4,1,5,6,6,63,5,1,4,6,6,87,5,7,6,63,5,1,4,6,6,46,5,1,4,7,6,63,5,1,4,6,6,87,5,7,6,63,5,1,4,6,6,47,5,
     7,6,64,5,6,6,87,5,7,6,63,5,1,4,6,6,47,5,78,6,86,5,7,6,63,5,1,4,6,6,47,5,78,6,86,5,7,6,63,5,1,4,6,6,47,5,1,6,
@@ -1703,9 +1711,201 @@ static void blitImg(const u16 *px, int w, int h, int x, int y) {
     }
 }
 
+// ---------- bottom-screen background (your groundbackround.png, tinted with the background colour) ----------
+static const u8 bottomRle[] = {
+    103,30,40,29,15,28,22,27,2,25,37,24,21,23,16,22,102,30,41,29,15,28,22,27,1,26,1,25,37,24,19,23,18,22,5,30,4,29,92,30,41,29,17,28,21,27,1,26,
+    4,25,34,24,18,23,19,22,4,30,9,29,87,30,42,29,18,28,20,27,1,26,6,25,32,24,17,23,20,22,3,30,15,29,81,30,43,29,18,28,20,27,1,26,9,25,29,24,
+    15,23,22,22,2,30,20,29,77,30,42,29,20,28,19,27,1,26,12,25,26,24,14,23,23,22,2,30,25,29,71,30,43,29,21,28,18,27,1,26,14,25,24,24,12,23,25,22,
+    1,30,31,29,65,30,43,29,23,28,17,27,1,26,17,25,21,24,11,23,26,22,36,29,60,30,44,29,22,28,19,27,19,25,19,24,10,23,27,22,41,29,54,30,44,29,21,28,
+    21,27,1,26,21,25,16,24,8,23,29,22,46,29,48,30,45,29,18,28,24,27,1,26,24,25,13,24,7,23,30,22,47,29,4,28,9,29,34,30,45,29,16,28,26,27,1,26,
+    27,25,10,24,5,23,32,22,47,29,19,28,9,29,18,30,45,29,14,28,29,27,1,26,29,25,8,24,4,23,33,22,48,29,33,28,57,29,12,28,31,27,1,26,32,25,5,24,
+    3,23,21,22,13,23,48,29,44,28,2,27,5,28,38,29,10,28,34,27,1,26,35,25,2,24,1,23,8,22,11,23,15,24,2,23,49,29,43,28,9,27,4,28,32,29,8,28,
+    36,27,1,26,36,25,1,24,6,23,28,24,3,23,49,29,43,28,16,27,5,28,24,29,6,28,38,27,1,26,37,25,33,24,4,23,50,29,43,28,23,27,5,28,15,29,4,28,
+    41,27,1,26,37,25,32,24,5,23,50,29,43,28,30,27,4,28,9,29,2,28,44,27,38,25,30,24,6,23,50,29,43,28,37,27,6,28,46,27,1,26,37,25,29,24,7,23,
+    51,29,42,28,40,27,3,26,46,27,1,26,38,25,27,24,8,23,51,29,42,28,38,27,6,26,45,27,1,26,38,25,25,24,10,23,52,29,41,28,36,27,1,26,1,25,6,26,
+    45,27,1,26,39,25,23,24,11,23,52,29,41,28,34,27,11,26,44,27,1,26,40,25,21,24,12,23,53,29,41,28,31,27,13,26,44,27,1,26,40,25,20,24,13,23,53,29,
+    41,28,28,27,17,26,43,27,1,26,41,25,18,24,14,23,54,29,40,28,26,27,19,26,43,27,1,26,41,25,17,24,15,23,54,29,40,28,24,27,22,26,42,27,1,26,42,25,
+    15,24,16,23,52,29,1,28,1,27,2,26,1,27,37,28,22,27,25,26,41,27,1,26,42,25,14,24,17,23,47,29,1,28,2,27,4,26,1,24,2,23,1,24,1,25,1,26,
+    1,27,33,28,19,27,28,26,41,27,1,26,43,25,11,24,18,23,1,24,42,29,1,28,2,27,8,26,1,25,7,23,2,24,1,26,1,27,29,28,17,27,31,26,41,27,44,25,
+    9,24,16,23,2,24,2,25,36,29,2,28,2,27,13,26,1,24,11,23,2,24,1,25,1,26,1,27,24,28,15,27,33,26,41,27,1,26,43,25,8,24,13,23,2,24,6,25,
+    31,29,2,28,2,27,17,26,1,25,17,23,1,24,1,25,1,26,1,27,20,28,13,27,36,26,40,27,1,26,44,25,6,24,10,23,2,24,10,25,26,29,2,28,2,27,22,26,
+    1,24,21,23,1,24,1,25,1,26,1,27,17,28,10,27,39,26,39,27,1,26,44,25,5,24,7,23,2,24,14,25,22,29,1,28,2,27,27,26,1,24,25,23,1,24,1,25,
+    1,26,1,27,13,28,7,27,42,26,39,27,1,26,45,25,3,24,5,23,2,24,17,25,16,29,2,28,2,27,31,26,1,25,30,23,2,24,1,25,1,26,1,27,8,28,5,27,
+    45,26,36,27,2,26,47,25,1,24,2,23,2,24,21,25,11,29,1,28,1,27,1,26,2,25,35,26,1,24,35,23,1,24,1,25,1,26,1,27,4,28,3,27,47,26,33,27,
+    2,26,49,25,2,24,25,25,7,29,1,28,1,27,1,26,1,25,3,24,3,25,33,26,1,25,40,23,1,24,1,25,1,26,2,27,50,26,29,27,2,26,47,25,6,24,1,23,
+    1,24,24,25,3,29,1,28,1,27,1,26,8,24,5,25,31,26,1,24,43,23,2,24,50,26,27,27,1,26,45,25,11,24,2,23,1,24,23,25,1,26,1,25,11,24,7,25,
+    29,26,1,25,44,23,3,24,1,25,49,26,22,27,2,26,43,25,15,24,5,23,1,24,21,25,13,24,9,25,27,26,1,24,43,23,5,24,50,26,18,27,2,26,42,25,19,24,
+    6,23,1,24,20,25,12,24,11,25,26,26,1,24,43,23,6,24,1,25,48,26,16,27,1,26,43,25,21,24,7,23,1,24,19,25,12,24,13,25,23,26,1,25,44,23,7,24,
+    1,25,48,26,12,27,1,26,44,25,22,24,9,23,1,24,18,25,11,24,15,25,22,26,1,24,43,23,9,24,1,25,47,26,8,27,2,26,44,25,25,24,11,23,1,24,16,25,
+    11,24,17,25,19,26,1,25,44,23,10,24,1,25,47,26,4,27,2,26,45,25,27,24,12,23,1,24,15,25,10,24,19,25,18,26,1,24,43,23,12,24,1,25,47,26,1,27,
+    1,26,46,25,28,24,14,23,1,24,14,25,10,24,21,25,15,26,1,25,44,23,13,24,1,25,44,26,1,25,1,24,46,25,30,24,15,23,1,24,13,25,9,24,23,25,14,26,
+    1,24,44,23,14,24,1,25,40,26,1,25,1,24,2,23,3,24,41,25,33,24,17,23,1,24,11,25,9,24,25,25,12,26,1,24,43,23,16,24,1,25,36,26,1,25,1,24,
+    4,23,6,24,37,25,34,24,19,23,1,24,10,25,8,24,27,25,10,26,1,25,44,23,17,24,1,25,33,26,1,25,1,24,5,23,9,24,33,25,36,24,20,23,1,24,9,25,
+    8,24,29,25,8,26,1,24,43,23,19,24,1,25,29,26,1,25,1,24,8,23,11,24,29,25,38,24,21,23,1,24,8,25,8,24,30,25,6,26,1,25,44,23,20,24,1,25,
+    25,26,1,25,1,24,10,23,14,24,25,25,39,24,24,23,1,24,3,25,2,24,1,23,7,24,33,25,4,26,1,24,43,23,22,24,1,25,22,26,1,25,1,24,11,23,17,24,
+    20,25,42,24,27,23,4,22,7,24,34,25,2,26,1,25,44,23,23,24,1,25,18,26,1,25,1,24,13,23,20,24,16,25,44,24,23,23,8,22,6,24,37,25,45,23,24,24,
+    1,25,14,26,1,25,2,24,14,23,23,24,12,25,45,24,22,23,10,22,5,24,34,25,1,24,1,22,1,21,1,20,1,21,1,22,42,23,26,24,1,25,11,26,1,25,1,24,
+    17,23,25,24,8,25,47,24,20,23,12,22,5,24,30,25,1,24,1,23,1,22,6,20,2,21,1,22,40,23,27,24,1,25,7,26,1,25,1,24,19,23,28,24,4,25,49,24,
+    18,23,14,22,5,24,27,25,1,24,1,22,1,21,10,20,3,21,1,22,37,23,29,24,1,25,4,26,1,25,1,24,20,23,81,24,17,23,16,22,4,24,24,25,1,24,1,23,
+    1,22,1,21,13,20,5,21,1,22,35,23,31,24,1,25,1,24,22,23,28,24,4,23,50,24,15,23,18,22,4,24,21,25,1,23,1,22,19,20,6,21,1,22,32,23,29,24,
+    1,23,1,22,1,20,1,22,23,23,25,24,7,23,50,24,12,23,21,22,3,24,18,25,1,24,1,23,1,21,22,20,8,21,1,22,30,23,27,24,1,22,1,21,3,20,1,21,
+    1,22,21,23,23,24,11,23,48,24,11,23,23,22,3,24,15,25,1,23,1,22,1,21,26,20,9,21,1,22,28,23,24,24,1,23,1,22,6,20,2,21,20,23,22,24,13,23,
+    48,24,9,23,25,22,2,24,12,25,1,24,1,22,1,21,31,20,10,21,1,22,25,23,22,24,1,23,1,22,1,21,7,20,4,21,1,22,17,23,20,24,16,23,48,24,7,23,
+    27,22,2,24,8,25,1,24,1,22,1,21,35,20,12,21,1,22,23,23,20,24,1,22,1,21,10,20,5,21,16,23,18,24,20,23,46,24,6,23,29,22,1,24,6,25,1,23,
+    1,22,1,21,39,20,13,21,1,22,20,23,18,24,1,23,1,22,13,20,6,21,15,23,15,24,23,23,46,24,3,23,32,22,1,24,2,25,1,23,1,22,1,21,44,20,14,21,
+    1,22,18,23,15,24,1,23,1,22,1,21,15,20,6,21,1,22,13,23,14,24,25,23,46,24,2,23,34,22,1,21,48,20,16,21,1,22,15,23,14,24,1,22,1,21,18,20,
+    8,21,11,23,11,24,30,23,41,24,2,23,37,22,1,18,1,19,49,20,17,21,1,22,13,23,11,24,1,23,1,21,21,20,8,21,1,22,9,23,10,24,32,23,38,24,2,23,
+    40,22,3,18,49,20,18,21,1,22,10,23,9,24,1,23,1,22,1,21,22,20,10,21,1,22,7,23,8,24,36,23,34,24,2,23,43,22,4,18,1,19,47,20,20,21,1,22,
+    8,23,7,24,1,22,1,21,25,20,11,21,1,22,5,23,6,24,39,23,30,24,2,23,47,22,6,18,1,19,46,20,21,21,1,22,6,23,4,24,1,23,1,21,28,20,12,21,
+    1,22,4,23,3,24,42,23,26,24,2,23,51,22,8,18,1,19,43,20,1,19,3,17,2,18,3,19,2,20,13,21,1,22,3,23,2,24,1,23,1,22,31,20,13,21,3,23,
+    2,24,45,23,22,24,2,23,54,22,9,18,1,19,41,20,1,19,14,16,2,17,3,18,3,19,2,20,2,21,1,22,2,23,1,21,33,20,14,21,49,23,19,24,1,23,58,22,
+    11,18,1,19,38,20,1,18,28,16,1,17,1,19,34,20,14,21,1,17,3,22,46,23,14,24,2,23,61,22,13,18,1,19,35,20,1,17,28,16,1,17,3,18,32,20,14,21,
+    1,16,1,15,1,19,4,21,3,22,41,23,10,24,2,23,65,22,15,18,33,20,1,17,29,16,1,17,4,18,1,19,30,20,13,21,1,18,2,15,1,16,9,21,3,22,36,23,
+    7,24,1,23,68,22,1,24,16,18,1,19,30,20,1,17,29,16,1,17,6,18,1,19,29,20,12,21,1,20,4,15,1,19,13,21,3,22,32,23,2,24,2,23,70,22,1,23,
+    1,24,18,18,1,19,26,20,1,19,30,16,1,17,9,18,28,20,11,21,1,20,5,15,1,17,18,21,3,22,25,23,75,22,1,23,2,24,20,18,1,19,23,20,1,18,31,16,
+    11,18,1,19,26,20,11,21,7,15,1,20,22,21,4,22,2,23,8,22,8,21,1,20,1,18,1,19,4,21,69,22,1,23,1,22,1,21,22,18,21,20,1,17,31,16,1,17,
+    12,18,1,19,25,20,10,21,1,17,7,15,1,17,42,21,1,20,1,17,1,16,1,18,9,21,59,22,2,21,2,20,2,19,1,20,2,21,23,18,1,19,18,20,1,17,31,16,
+    1,17,15,18,23,20,10,21,1,18,9,15,1,20,39,21,1,19,1,17,2,16,1,17,14,21,50,22,2,21,2,20,6,19,4,20,25,18,1,19,14,20,1,19,32,16,1,17,
+    17,18,1,19,21,20,9,21,1,19,10,15,1,16,37,21,1,19,1,17,3,16,1,17,1,20,17,21,43,22,1,21,2,20,11,19,4,20,27,18,1,19,11,20,1,19,33,16,
+    1,17,18,18,1,19,20,20,8,21,1,20,12,15,1,20,34,21,1,19,1,17,5,16,1,19,21,21,35,22,2,21,2,20,14,19,5,20,29,18,9,20,1,18,33,16,1,17,
+    20,18,1,19,19,20,8,21,1,16,12,15,1,18,32,21,1,19,1,17,6,16,1,18,26,21,27,22,2,21,1,20,19,19,5,20,30,18,1,19,6,20,1,17,33,16,1,17,
+    23,18,18,20,7,21,1,17,14,15,30,21,1,19,1,17,7,16,1,17,31,21,17,22,3,21,2,20,22,19,6,20,32,18,1,19,2,20,1,19,1,17,33,16,1,17,25,18,
+    1,19,16,20,6,21,1,18,15,15,1,18,27,21,1,18,9,16,1,17,1,20,34,21,10,22,2,21,2,20,27,19,6,20,35,18,35,16,1,17,26,18,1,19,14,20,6,21,
+    1,19,17,15,25,21,1,18,11,16,1,19,38,21,3,22,1,21,2,20,31,19,7,20,31,18,1,17,1,16,2,14,1,15,33,16,1,17,29,18,13,20,5,21,1,20,18,15,
+    1,18,22,21,1,18,12,16,1,18,39,21,1,20,36,19,7,20,27,18,1,17,1,16,1,15,4,14,3,15,31,16,1,17,31,18,1,19,11,20,5,21,1,16,19,15,19,21,
+    1,20,1,18,13,16,1,17,1,20,36,21,1,20,1,19,2,17,1,18,1,20,33,19,8,20,24,18,1,17,1,16,8,14,5,15,29,16,33,18,1,19,10,20,4,21,1,17,
+    20,15,1,17,16,21,1,20,1,17,15,16,1,20,35,21,1,19,5,17,1,19,2,20,32,19,8,20,21,18,1,17,1,16,11,14,6,15,27,16,1,17,35,18,9,20,3,21,
+    1,18,22,15,14,21,1,19,1,17,16,16,1,19,33,21,1,20,1,18,7,17,1,19,3,20,30,19,9,20,18,18,1,17,1,15,13,14,9,15,24,16,1,17,37,18,1,19,
+    7,20,2,21,1,20,23,15,1,18,11,21,1,20,1,17,17,16,1,18,32,21,1,19,1,18,8,17,1,18,5,20,29,19,9,20,14,18,1,17,1,16,1,15,16,14,11,15,
+    21,16,1,17,39,18,1,19,5,20,3,21,1,16,24,15,9,21,1,19,1,17,18,16,1,17,30,21,1,20,1,18,11,17,1,18,6,20,28,19,9,20,11,18,1,17,1,16,
+    20,14,12,15,20,16,1,17,41,18,4,20,2,21,1,16,25,15,1,18,6,21,1,19,1,17,20,16,1,20,27,21,1,20,1,18,14,17,1,19,7,20,26,19,10,20,8,18,
+    1,17,1,15,23,14,14,15,17,16,1,17,43,18,3,20,1,21,1,18,26,15,1,16,4,21,1,19,1,17,21,16,1,18,26,21,1,19,1,18,16,17,9,20,25,19,10,20,
+    4,18,1,17,1,16,1,15,25,14,16,15,15,16,1,17,45,18,1,19,1,20,1,18,28,15,1,18,1,20,1,18,1,17,22,16,1,18,24,21,1,20,1,18,18,17,1,18,
+    10,20,23,19,11,20,1,18,1,17,1,16,29,14,18,15,13,16,48,18,1,15,26,16,5,17,22,16,1,17,22,21,2,20,1,19,20,17,1,19,11,20,22,19,11,20,32,14,
+    20,15,10,16,1,17,46,18,31,17,3,18,2,17,20,16,1,19,18,21,2,20,6,19,19,17,13,20,20,19,12,20,31,14,22,15,8,16,1,17,46,18,32,17,6,18,2,17,
+    16,16,1,18,16,21,2,20,10,19,17,17,1,18,14,20,19,19,12,20,31,14,24,15,5,16,1,17,46,18,32,17,9,18,3,17,12,16,1,17,13,21,2,20,15,19,1,18,
+    15,17,1,19,15,20,17,19,13,20,31,14,26,15,3,16,46,18,33,17,12,18,2,17,9,16,1,17,1,20,9,21,2,20,20,19,1,18,14,17,17,20,16,19,13,20,30,14,
+    28,15,1,16,1,17,45,18,33,17,15,18,2,17,7,16,1,19,6,21,2,20,25,19,1,18,12,17,1,18,18,20,14,19,14,20,30,14,27,15,2,14,1,15,1,16,1,17,
+    42,18,34,17,18,18,2,17,3,16,1,17,4,21,2,20,29,19,1,18,11,17,1,19,19,20,13,19,14,20,30,14,26,15,6,14,1,15,1,16,1,17,37,18,35,17,21,18,
+    3,17,3,20,35,19,10,17,21,20,11,19,15,20,29,14,25,15,11,14,1,15,1,16,1,17,33,18,35,17,28,18,36,19,8,17,1,18,22,20,10,19,15,20,29,14,23,15,
+    16,14,1,15,1,16,1,17,29,18,36,17,35,18,30,19,7,17,1,19,23,20,8,19,16,20,29,14,22,15,20,14,1,15,1,16,1,17,25,18,37,17,42,18,24,19,6,17,
+    1,19,24,20,7,19,16,20,28,14,21,15,25,14,1,15,1,16,1,17,21,18,37,17,50,18,18,19,1,18,3,17,1,18,26,20,5,19,17,20,28,14,19,15,30,14,1,15,
+    1,16,1,17,16,18,38,17,58,18,12,19,1,18,2,17,1,18,27,20,4,19,17,20,28,14,17,15,35,14,1,15,1,16,1,17,12,18,39,17,66,18,5,19,1,18,1,17,
+    1,19,28,20,2,19,18,20,27,14,17,15,39,14,1,15,1,16,1,17,8,18,39,17,105,18,1,19,17,20,27,14,15,15,44,14,1,15,1,16,1,17,4,18,40,17,72,18,
+    1,17,33,16,1,17,8,18,8,19,27,14,13,15,49,14,1,15,1,16,41,17,72,18,1,17,36,16,1,17,14,18,26,14,13,15,53,14,1,15,1,16,38,17,71,18,40,16,
+    1,17,12,18,26,14,11,15,57,14,2,15,1,16,34,17,70,18,1,17,43,16,1,17,10,18,26,14,9,15,63,14,1,15,1,16,31,17,69,18,47,16,1,17,8,18,1,13,
+    25,14,7,15,67,14,2,15,1,16,27,17,68,18,1,17,50,16,1,17,6,18,2,12,3,13,20,14,7,15,71,14,1,15,2,16,24,17,67,18,1,17,53,16,1,17,4,18,
+    5,12,4,13,16,14,5,15,76,14,1,15,2,16,20,17,67,18,1,17,56,16,1,17,2,18,10,12,2,13,13,14,3,15,81,14,1,15,1,16,18,17,65,18,1,17,60,16,
+    1,17,13,12,3,13,8,14,2,15,86,14,1,15,1,16,14,17,65,18,1,17,62,16,16,12,3,13,5,14,1,15,89,14,2,15,1,16,11,17,64,18,1,17,63,16,20,12,
+    3,13,94,14,1,15,2,16,7,17,63,18,1,17,65,16,29,12,10,13,81,14,2,15,1,16,4,17,62,18,1,17,66,16,47,12,7,13,69,14,1,15,1,16,1,17,62,18,
+    68,16,55,12,1,13,69,14,2,15,1,16,1,17,57,18,1,17,69,16,55,12,1,13,68,14,6,15,2,16,1,17,52,18,1,17,70,16,56,12,68,14,10,15,1,16,2,17,
+    46,18,1,17,72,16,56,12,1,13,65,14,16,15,1,16,1,17,41,18,2,17,73,16,56,12,1,13,65,14,20,15,1,16,1,17,22,18,4,17,4,16,4,15,4,14,1,15,
+    73,16,57,12,1,13,63,14,25,15,1,16,1,17,4,18,3,17,3,16,4,15,19,14,5,15,70,16,57,12,1,13,62,14,25,15,2,14,2,13,32,14,7,15,68,16,58,12,
+    1,13,60,14,23,15,2,14,6,13,31,14,9,15,66,16,58,12,1,13,60,14,19,15,2,14,12,13,28,14,12,15,64,16,59,12,1,13,58,14,17,15,2,14,17,13,26,14,
+    14,15,62,16,59,12,1,13,57,14,15,15,1,14,22,13,25,14,16,15,60,16,60,12,56,14,12,15,2,14,27,13,23,14,19,15,57,16,60,12,1,13,55,14,9,15,2,14,
+    32,13,20,14,22,15,55,16,61,12,54,14,6,15,2,14,37,13,19,14,24,15,53,16,3,11,58,12,1,13,52,14,4,15,2,14,42,13,17,14,26,15,51,16,4,10,3,11,
+    55,12,51,14,2,15,2,14,46,13,15,14,29,15,49,16,7,10,4,11,51,12,1,13,45,14,57,13,13,14,33,15,45,16,11,10,4,11,48,12,34,14,5,13,5,12,4,11,
+    2,12,54,13,11,14,26,15,2,14,3,13,4,14,2,15,41,16,15,10,3,11,45,12,1,13,21,14,6,13,5,12,14,11,4,12,54,13,10,14,22,15,2,14,6,13,8,14,
+    2,15,38,16,19,10,3,11,41,12,1,13,8,14,7,13,6,12,24,11,6,12,55,13,7,14,17,15,3,14,10,13,13,14,2,15,34,16,23,10,3,11,38,12,2,13,5,12,
+    37,11,8,12,55,13,6,14,13,15,2,14,14,13,18,14,2,15,30,16,26,10,3,11,28,12,4,11,3,10,44,11,9,12,56,13,4,14,8,15,2,14,18,13,23,14,2,15,
+    26,16,30,10,3,11,16,12,4,11,11,10,43,11,11,12,56,13,2,14,4,15,3,14,20,13,28,14,2,15,23,16,33,10,4,11,3,12,6,11,18,10,42,11,13,12,57,13,
+    2,14,24,13,33,14,2,15,19,16,37,10,1,11,26,10,41,11,15,12,81,13,38,14,2,15,15,16,37,10,2,11,25,10,40,11,17,12,79,13,43,14,2,15,11,16,37,10,
+    3,11,24,10,39,11,19,12,77,13,47,14,3,15,7,16,36,10,5,11,23,10,38,11,21,12,75,13,49,14,2,13,2,14,2,15,3,16,36,10,7,11,21,10,38,11,22,12,
+    72,13,50,14,7,13,2,14,1,15,1,9,35,10,8,11,20,10,37,11,24,12,70,13,50,14,11,13,1,9,35,10,9,11,19,10,36,11,26,12,68,13,50,14,12,13,1,9,
+    34,10,11,11,18,10,35,11,28,12,66,13,50,14,13,13,2,9,33,10,13,11,16,10,34,11,30,12,64,13,49,14,15,13,3,9,32,10,14,11,15,10,33,11,32,12,62,13,
+    49,14,16,13,3,9,31,10,16,11,14,10,32,11,34,12,60,13,49,14,17,13,4,9,30,10,17,11,13,10,31,11,36,12,57,13,50,14,18,13,4,9,29,10,19,11,12,10,
+    31,11,37,12,55,13,49,14,20,13,5,9,28,10,20,11,11,10,31,11,38,12,53,13,48,14,22,13,5,9,28,10,22,11,9,10,26,11,6,10,5,11,33,12,51,13,46,14,
+    3,13,1,12,21,13,6,9,27,10,23,11,8,10,23,11,2,10,4,9,5,10,13,11,24,12,49,13,45,14,2,13,4,12,21,13,8,9,24,10,25,11,7,10,20,11,2,10,
+    6,9,7,10,21,11,16,12,47,13,44,14,1,13,6,12,22,13,5,9,1,8,3,9,23,10,26,11,6,10,17,11,2,10,8,9,10,10,27,11,9,12,45,13,42,14,2,13,
+    8,12,22,13,4,9,1,8,5,9,21,10,29,11,4,10,13,11,3,10,10,9,13,10,37,11,14,12,26,13,42,14,2,13,10,12,22,13,3,9,2,8,7,9,19,10,29,11,
+    4,10,10,11,2,10,14,9,15,10,31,11,1,10,25,11,12,12,5,13,41,14,1,13,12,12,23,13,2,9,3,8,8,9,18,10,31,11,2,10,7,11,2,10,16,9,17,10,
+    27,11,4,10,41,11,1,12,3,13,35,14,2,13,14,12,23,13,1,9,3,8,11,9,16,10,32,11,1,10,4,11,2,10,19,9,19,10,23,11,6,10,45,11,1,12,3,13,
+    29,14,2,13,16,12,23,13,4,8,12,9,14,10,32,11,5,10,21,9,22,10,19,11,1,10,1,11,6,10,49,11,2,12,3,13,21,14,3,13,18,12,23,13,3,8,15,9,
+    12,10,28,11,3,10,26,9,25,10,15,11,10,10,54,11,2,12,2,13,15,14,2,13,20,12,24,13,3,8,16,9,11,10,23,11,3,10,31,9,26,10,12,11,11,10,59,11,
+    2,12,2,13,9,14,2,13,22,12,24,13,3,8,17,9,9,10,20,11,2,10,35,9,29,10,7,11,14,10,63,11,2,12,2,13,3,14,1,13,25,12,24,13,2,8,20,9,
+    7,10,14,11,4,10,38,9,32,10,3,11,16,10,68,11,28,12,24,13,2,8,21,9,6,10,9,11,3,10,43,9,52,10,68,11,27,12,25,13,1,8,24,9,3,10,6,11,
+    3,10,47,9,52,10,67,11,28,12,25,13,1,8,25,9,6,10,51,9,53,10,67,11,28,12,25,13,1,8,24,9,2,8,55,9,54,10,66,11,28,12,26,13,21,9,6,8,
+    55,9,53,10,67,11,28,12,26,13,17,9,11,8,53,9,54,10,67,11,28,12,26,13,12,9,16,8,52,9,55,10,66,11,29,12,26,13,8,9,21,8,51,9,55,10,65,11,
+    29,12,24,13,3,12,4,9,25,8,50,9,56,10,65,11,29,12,20,13,7,12,29,8,49,9,57,10,65,11,29,12,17,13,10,12,30,8,48,9,57,10,64,11,30,12,13,13,
+    14,12,30,8,47,9,58,10,64,11,29,12,10,13,18,12,30,8,46,9,58,10,64,11,30,12,6,13,22,12,31,8,45,9,58,10,64,11,30,12,3,13,25,12,31,8,44,9,
+    59,10,63,11,30,12,1,11,28,12,32,8,42,9,60,10,63,11,27,12,1,11,1,10,1,9,1,11,28,12
+};
+static u16 bottomBg[SW * SH];
+
+static void loadBottomBg(void) {
+    u16 pal[32];
+    for (int l = 0; l < 32; l++) pal[l] = shade(l, BG_HUE_R, BG_HUE_G, BG_HUE_B);
+    decodeRle(bottomRle, sizeof(bottomRle), pal, bottomBg, SW * SH);
+}
+
+static void drawBottomBg(void) {
+    memcpy(subbuf, bottomBg, sizeof(subbuf));
+}
+
 // ---------- menus ----------
 static int hit(int tx, int ty, int x, int y, int w, int h) {
     return tx >= x && tx < x + w && ty >= y && ty < y + h;
+}
+
+// ---- touch buttons ----
+// A button bounces while the finger is held on it and only registers when you let go (still on it).
+// In a level, a touch that starts anywhere except the pause button is a jump, so it can never press pause.
+#define LS_PLAY_X 84
+#define LS_PLAY_Y 38
+#define LS_ARR_Y 60
+#define LS_ARR_W 40
+#define LS_ARR_H 48
+#define LS_L_X 14
+#define LS_R_X 202
+
+enum { B_NONE = -1, B_MENU_PLAY, B_MENU_ICONS, B_LV_PLAY, B_LV_LEFT, B_LV_RIGHT, B_BACK, B_PAUSE, B_RESUME, B_QUIT };
+static int pressedBtn = -1;                 // button the finger is holding (and is still on)
+static int pressStart = -1, heldBtn = -1;   // button the touch started on / is on now
+static int bouncePh = 0;
+static const u8 bounceTab[12] = { 0, 2, 3, 4, 4, 3, 2, 1, 0, 0, 0, 0 };
+
+static int bounceY(int id) {
+    return pressedBtn == id ? bounceTab[bouncePh % 12] : 0;
+}
+
+static int buttonAt(int tx, int ty) {
+    switch (state) {
+        case STATE_MENU:
+            if (hit(tx, ty, MB_PLAY_X, MB_Y, MB_SZ, MB_SZ)) return B_MENU_PLAY;
+            if (hit(tx, ty, MB_ICON_X, MB_Y, MB_SZ, MB_SZ)) return B_MENU_ICONS;
+            break;
+        case STATE_LEVELS:
+            if (hit(tx, ty, LS_PLAY_X, LS_PLAY_Y, MB_SZ, MB_SZ)) return B_LV_PLAY;
+            if (hit(tx, ty, LS_L_X, LS_ARR_Y, LS_ARR_W, LS_ARR_H)) return B_LV_LEFT;
+            if (hit(tx, ty, LS_R_X, LS_ARR_Y, LS_ARR_W, LS_ARR_H)) return B_LV_RIGHT;
+            if (hit(tx, ty, BK_X, BK_Y, BK_W, BK_H)) return B_BACK;
+            break;
+        case STATE_ICONS:
+            if (hit(tx, ty, BK_X, BK_Y, BK_W, BK_H)) return B_BACK;
+            break;
+        case STATE_PAUSED:
+            if (hit(tx, ty, BTN_X, RESUME_Y, BTN_W, BTN_H)) return B_RESUME;
+            if (hit(tx, ty, BTN_X, QUIT_Y, BTN_W, BTN_H)) return B_QUIT;
+            break;
+        case STATE_PLAY:
+            if (hit(tx, ty, PZ_X, PZ_Y, PZ_W, PZ_H)) return B_PAUSE;
+            break;
+    }
+    return B_NONE;
+}
+
+// ---- fading between screens (uses the DS's hardware fade, so it costs nothing) ----
+#define FADE_STEP 2                         // 16 / 2 = 8 frames to black, 8 frames back
+static int fadeDir = 0;                     // 1 = fading to black, -1 = fading back in, 0 = idle
+static int fadeLevel = 0;                   // 0 = normal, -16 = black
+static int fadeHold = 0;
+static int nextState = STATE_MENU;
+static int dirty = 1;
+
+static void goState(int s2) {
+    if (fadeDir != 0) return;
+    nextState = s2;
+    fadeDir = 1;
 }
 
 static void bands(void) {
@@ -1728,17 +1928,22 @@ static void drawButton(int y, const char *label, u16 fill, u16 fillDown, int pre
     drawText(label, x, ty, scale, COL(31, 31, 31));
 }
 
-static void drawMenuBottom(int tx, int ty) {
+static void drawMenuBottom(void) {
     target = subbuf;
-    rect(0, 0, SW, SH, COL(2, 2, 6));
-    int onP = hit(tx, ty, MB_PLAY_X, MB_Y, MB_SZ, MB_SZ);       // pressed buttons shift 2 px
-    int onI = hit(tx, ty, MB_ICON_X, MB_Y, MB_SZ, MB_SZ);
-    blitImg(playBtnPx, MB_SZ, MB_SZ, MB_PLAY_X + 2 * onP, MB_Y + 2 * onP);
-    blitImg(iconBtnPx, MB_SZ, MB_SZ, MB_ICON_X + 2 * onI, MB_Y + 2 * onI);
+    drawBottomBg();
+    blitImg(playBtnPx, MB_SZ, MB_SZ, MB_PLAY_X, MB_Y + bounceY(B_MENU_PLAY));
+    blitImg(iconBtnPx, MB_SZ, MB_SZ, MB_ICON_X, MB_Y + bounceY(B_MENU_ICONS));
     drawText("PLAY", MB_PLAY_X + (MB_SZ - textWidth("PLAY", 2)) / 2, MB_Y + MB_SZ + 10, 2, COL(31, 31, 31));
     drawText("ICONS", MB_ICON_X + (MB_SZ - textWidth("ICONS", 2)) / 2, MB_Y + MB_SZ + 10, 2, COL(31, 31, 31));
-
     target = buf;
+}
+
+static void drawBackButton(void) {
+    int b = bounceY(B_BACK);
+    int down = pressedBtn == B_BACK;
+    rect(BK_X - 2, BK_Y - 2 + b, BK_W + 4, BK_H + 4, COL(0, 28, 12));
+    rect(BK_X, BK_Y + b, BK_W, BK_H, down ? COL(0, 8, 16) : COL(0, 14, 6));
+    drawText("BACK", BK_X + (BK_W - textWidth("BACK", 2)) / 2, BK_Y + b + (BK_H - 14) / 2, 2, COL(31, 31, 31));
 }
 
 static void drawIconsTop(void) {
@@ -1759,31 +1964,20 @@ static void drawIconsTop(void) {
 
 static void drawIconsBottom(void) {
     target = subbuf;
-    rect(0, 0, SW, SH, COL(2, 2, 6));
+    drawBottomBg();
     for (int i = 0; i < NUM_ICONS; i++) {
         int cx = IC_OX + (i % IC_COLS) * IC_CELL;
         int cy = IC_OY + (i / IC_COLS) * IC_CELL;
         rect(cx, cy, IC_CELL, IC_CELL, i == selIcon ? COL(31, 31, 31) : COL(4, 4, 10));
         drawIcon(cx + 1, cy + 1, i, 2, 0);
     }
-    rect(BK_X - 2, BK_Y - 2, BK_W + 4, BK_H + 4, COL(0, 28, 12));
-    rect(BK_X, BK_Y, BK_W, BK_H, COL(0, 14, 6));
-    const char *label = "BACK";
-    drawText(label, BK_X + (BK_W - textWidth(label, 2)) / 2, BK_Y + (BK_H - 14) / 2, 2, COL(31, 31, 31));
+    drawBackButton();
     target = buf;
 }
 
 // ---------- level select ----------
 // Top screen: the level card. LEFT / RIGHT on the D-pad (or the arrows on the touch screen) change level.
 // Bottom screen: play button, arrows and BACK.
-#define LS_PLAY_X 84
-#define LS_PLAY_Y 38
-#define LS_ARR_Y 60
-#define LS_ARR_W 40
-#define LS_ARR_H 48
-#define LS_L_X 14
-#define LS_R_X 202
-
 static void drawBigArrow(int x, int cy, int dir) {            // 16 px wide, 32 px tall triangle
     for (int pass = 0; pass < 2; pass++)
         for (int c = 0; c < 16; c++) {
@@ -1832,34 +2026,30 @@ static void drawLevelsTop(void) {
         rect(dx0 + i * 12, 160, 6, 6, i == selLevel ? COL(31, 31, 31) : COL(8, 8, 14));
 }
 
-static void drawLevelsBottom(int tx, int ty) {
+static void drawLevelsBottom(void) {
     target = subbuf;
-    rect(0, 0, SW, SH, COL(2, 2, 6));
-    int onP = hit(tx, ty, LS_PLAY_X, LS_PLAY_Y, MB_SZ, MB_SZ);
-    blitImg(playBtnPx, MB_SZ, MB_SZ, LS_PLAY_X + 2 * onP, LS_PLAY_Y + 2 * onP);
+    drawBottomBg();
+    blitImg(playBtnPx, MB_SZ, MB_SZ, LS_PLAY_X, LS_PLAY_Y + bounceY(B_LV_PLAY));
     drawText("PLAY", LS_PLAY_X + (MB_SZ - textWidth("PLAY", 2)) / 2, LS_PLAY_Y + MB_SZ + 8, 2, COL(31, 31, 31));
 
     for (int side = 0; side < 2; side++) {
+        int id = side ? B_LV_RIGHT : B_LV_LEFT;
         int x = side ? LS_R_X : LS_L_X;
-        int pressed = hit(tx, ty, x, LS_ARR_Y, LS_ARR_W, LS_ARR_H);
-        rect(x - 2, LS_ARR_Y - 2, LS_ARR_W + 4, LS_ARR_H + 4, COL(0, 28, 12));
-        rect(x, LS_ARR_Y, LS_ARR_W, LS_ARR_H, pressed ? COL(0, 8, 16) : COL(0, 14, 26));
-        int mx = x + LS_ARR_W / 2, my = LS_ARR_Y + LS_ARR_H / 2;
+        int y = LS_ARR_Y + bounceY(id);
+        rect(x - 2, y - 2, LS_ARR_W + 4, LS_ARR_H + 4, COL(0, 28, 12));
+        rect(x, y, LS_ARR_W, LS_ARR_H, pressedBtn == id ? COL(0, 8, 16) : COL(0, 14, 26));
+        int mx = x + LS_ARR_W / 2, my = y + LS_ARR_H / 2;
         for (int c = 0; c < 10; c++) {
             int half = side ? 10 - c : c + 1;
             rect(mx - 5 + c, my - half, 1, half * 2, COL(31, 31, 31));
         }
     }
-
-    int onB = hit(tx, ty, BK_X, BK_Y, BK_W, BK_H);                       // BACK to the main menu
-    rect(BK_X - 2, BK_Y - 2, BK_W + 4, BK_H + 4, COL(0, 28, 12));
-    rect(BK_X, BK_Y, BK_W, BK_H, onB ? COL(0, 8, 16) : COL(0, 14, 6));
-    drawText("BACK", BK_X + (BK_W - textWidth("BACK", 2)) / 2, BK_Y + (BK_H - 14) / 2, 2, COL(31, 31, 31));
+    drawBackButton();
     target = buf;
 }
 
 // ---------- in-game bottom screen: progress bar + pause buttons ----------
-static int botForce = 1, lastProg = -1, lastPressed = -1;
+static int botForce = 1, lastProg = -1, lastPz = 0;
 
 static int progPx(void) {
     int p = ((g.scroll >> 8) * PB_W) / (LEVEL_COLS * TILE);
@@ -1868,11 +2058,13 @@ static int progPx(void) {
     return p;
 }
 
-static void drawPauseButton(int pressed) {
-    rect(PZ_X - 2, PZ_Y - 2, PZ_W + 4, PZ_H + 4, COL(24, 14, 0));
-    rect(PZ_X, PZ_Y, PZ_W, PZ_H, pressed ? COL(7, 7, 14) : COL(2, 2, 6));
-    int ox = PZ_X + (PZ_W - PAUSE_IMG_W) / 2 + pressed;
-    int oy = PZ_Y + (PZ_H - PAUSE_IMG_H) / 2 + pressed;
+static void drawPauseButton(void) {
+    int b = bounceY(B_PAUSE);
+    int down = pressedBtn == B_PAUSE;
+    rect(PZ_X - 2, PZ_Y - 2 + b, PZ_W + 4, PZ_H + 4, COL(24, 14, 0));
+    rect(PZ_X, PZ_Y + b, PZ_W, PZ_H, down ? COL(7, 7, 14) : COL(2, 2, 6));
+    int ox = PZ_X + (PZ_W - PAUSE_IMG_W) / 2;
+    int oy = PZ_Y + b + (PZ_H - PAUSE_IMG_H) / 2;
     for (int j = 0; j < PAUSE_IMG_H; j++)
         for (int i = 0; i < PAUSE_IMG_W; i++) {
             u16 p = pausePx[j * PAUSE_IMG_W + i];
@@ -1880,9 +2072,9 @@ static void drawPauseButton(int pressed) {
         }
 }
 
-static void drawPlayBottom(int paused, int tx, int ty) {
+static void drawPlayBottom(int paused) {
     target = subbuf;
-    rect(0, 0, SW, SH, COL(2, 2, 6));
+    drawBottomBg();
 
     int prog = progPx();
     rect(PB_X - 2, PB_Y - 2, PB_W + 4, PB_H + 4, COL(0, 28, 12));
@@ -1891,12 +2083,10 @@ static void drawPlayBottom(int paused, int tx, int ty) {
     drawIcon(PB_X + prog - 8, PB_Y + PB_H / 2 - 8, selIcon, 1, 0);   // your icon rides the bar
 
     if (paused) {
-        drawButton(RESUME_Y, "PLAY", COL(0, 22, 9), COL(0, 14, 6),
-                   hit(tx, ty, BTN_X, RESUME_Y, BTN_W, BTN_H));
-        drawButton(QUIT_Y, "MENU", COL(0, 14, 26), COL(0, 8, 16),
-                   hit(tx, ty, BTN_X, QUIT_Y, BTN_W, BTN_H));
+        drawButton(RESUME_Y + bounceY(B_RESUME), "PLAY", COL(0, 22, 9), COL(0, 14, 6), pressedBtn == B_RESUME);
+        drawButton(QUIT_Y + bounceY(B_QUIT), "MENU", COL(0, 14, 26), COL(0, 8, 16), pressedBtn == B_QUIT);
     } else {
-        drawPauseButton(hit(tx, ty, PZ_X, PZ_Y, PZ_W, PZ_H));
+        drawPauseButton();
     }
     target = buf;
 }
@@ -1917,8 +2107,15 @@ static void startGame(void) {
     setLevel(selLevel);
     resetRun();
     state = STATE_PLAY;
-    ignoreJump = 1;                       // don't jump from the tap that pressed PLAY
+    ignoreJump = 1;                       // don't jump from a tap that was still down
     botForce = 1;                         // redraw the bottom screen
+}
+
+// Called when the screen is fully black: switch to the next screen (it fades in afterwards).
+static void applyState(int s2) {
+    if (s2 == STATE_PLAY) startGame();
+    else state = s2;
+    dirty = 1;
 }
 
 int main(void) {
@@ -1938,14 +2135,20 @@ int main(void) {
     loadBackground();
     loadTextures();
     loadMenuImages();
+    loadBottomBg();
     setLevel(selLevel);
     resetRun();
-    int dirty = 1;
+
+    setBrightness(3, -16);                // start black and fade in
+    fadeLevel = -16;
+    fadeDir = -1;
+    fadeHold = 1;
 
     while (1) {
         scanKeys();
         u32 down = keysDown();
         u32 held = keysHeld();
+        u32 up = keysUp();
 
         int tx = -1, ty = -1;
         if (held & KEY_TOUCH) {
@@ -1954,45 +2157,68 @@ int main(void) {
             tx = tp.px; ty = tp.py;
         }
 
-        if (state == STATE_MENU) {
-            int onPlay = hit(tx, ty, MB_PLAY_X, MB_Y, MB_SZ, MB_SZ);
-            int onIcons = hit(tx, ty, MB_ICON_X, MB_Y, MB_SZ, MB_SZ);
-            if (((down & KEY_TOUCH) && onPlay) || (down & (KEY_A | KEY_START))) {
-                state = STATE_LEVELS;                   // PLAY opens the level select
-                dirty = 1;
-            } else if ((down & KEY_TOUCH) && onIcons) {
-                state = STATE_ICONS;
-                dirty = 1;
-            } else {
-                drawMenuTop();
-                drawMenuBottom(tx, ty);
-                swiWaitForVBlank();
-                dmaCopy(buf, VRAM_A, sizeof(buf));
-                dmaCopy(subbuf, subGfx, sizeof(subbuf));
+        // ---- fades between screens ----
+        if (fadeDir == 1) {                                   // fading out: the old screen just gets darker
+            fadeLevel -= FADE_STEP;
+            if (fadeLevel < -16) fadeLevel = -16;
+            setBrightness(3, fadeLevel);
+            swiWaitForVBlank();
+            if (fadeLevel <= -16) {
+                applyState(nextState);
+                fadeDir = -1;
+                fadeHold = 1;
+                pressStart = heldBtn = pressedBtn = -1;
             }
+            continue;
+        }
+        if (fadeDir == -1) {                                  // fading in: the controls wait until it's done
+            down = held = up = 0;
+            tx = ty = -1;
+            if (fadeHold) {
+                fadeHold = 0;                                 // first frame: draw the new screen while still black
+            } else {
+                fadeLevel += FADE_STEP;
+                if (fadeLevel >= 0) { fadeLevel = 0; fadeDir = 0; }
+                setBrightness(3, fadeLevel);
+            }
+        }
+
+        // ---- touch buttons: bounce while held, register on release ----
+        int releasedOn = -1;
+        if (down & KEY_TOUCH) { pressStart = buttonAt(tx, ty); heldBtn = pressStart; bouncePh = 0; }
+        else if (held & KEY_TOUCH) heldBtn = buttonAt(tx, ty);
+        if (up & KEY_TOUCH) {
+            if (pressStart >= 0 && heldBtn == pressStart) releasedOn = pressStart;
+            pressStart = heldBtn = -1;
+        }
+        pressedBtn = ((held & KEY_TOUCH) && pressStart >= 0 && heldBtn == pressStart) ? pressStart : -1;
+        if (pressedBtn >= 0) bouncePh++;
+
+        if (state == STATE_MENU) {
+            if (releasedOn == B_MENU_PLAY || (down & (KEY_A | KEY_START))) goState(STATE_LEVELS);
+            else if (releasedOn == B_MENU_ICONS) goState(STATE_ICONS);
+            drawMenuTop();
+            drawMenuBottom();
+            swiWaitForVBlank();
+            dmaCopy(buf, VRAM_A, sizeof(buf));
+            dmaCopy(subbuf, subGfx, sizeof(subbuf));
             continue;
         }
 
         if (state == STATE_LEVELS) {
             int prev = selLevel;
-            if (((down & KEY_TOUCH) && hit(tx, ty, LS_L_X, LS_ARR_Y, LS_ARR_W, LS_ARR_H)) || (down & KEY_LEFT))
+            if (releasedOn == B_LV_LEFT || (down & KEY_LEFT))
                 selLevel = (selLevel + NUM_LEVELS - 1) % NUM_LEVELS;
-            if (((down & KEY_TOUCH) && hit(tx, ty, LS_R_X, LS_ARR_Y, LS_ARR_W, LS_ARR_H)) || (down & KEY_RIGHT))
+            if (releasedOn == B_LV_RIGHT || (down & KEY_RIGHT))
                 selLevel = (selLevel + 1) % NUM_LEVELS;
             if (selLevel != prev) dirty = 1;
 
-            if (((down & KEY_TOUCH) && hit(tx, ty, LS_PLAY_X, LS_PLAY_Y, MB_SZ, MB_SZ)) || (down & (KEY_A | KEY_START))) {
-                startGame();
-                continue;
-            }
-            if (((down & KEY_TOUCH) && hit(tx, ty, BK_X, BK_Y, BK_W, BK_H)) || (down & KEY_B)) {
-                state = STATE_MENU;
-                continue;
-            }
+            if (releasedOn == B_LV_PLAY || (down & (KEY_A | KEY_START))) { goState(STATE_PLAY); continue; }
+            if (releasedOn == B_BACK || (down & KEY_B)) { goState(STATE_MENU); continue; }
 
             int topDirty = dirty;                                        // top screen only redraws on a change
             if (dirty) { drawLevelsTop(); dirty = 0; }
-            drawLevelsBottom(tx, ty);
+            drawLevelsBottom();
             swiWaitForVBlank();
             if (topDirty) dmaCopy(buf, VRAM_A, sizeof(buf));
             dmaCopy(subbuf, subGfx, sizeof(subbuf));
@@ -2000,68 +2226,47 @@ int main(void) {
         }
 
         if (state == STATE_ICONS) {
-            if (down & KEY_TOUCH) {
-                if (hit(tx, ty, BK_X, BK_Y, BK_W, BK_H)) {
-                    state = STATE_MENU;
-                    continue;
-                }
-                if (tx >= IC_OX && ty >= IC_OY) {
-                    int col = (tx - IC_OX) / IC_CELL, row = (ty - IC_OY) / IC_CELL;
-                    int idx = row * IC_COLS + col;
-                    if (col < IC_COLS && idx < NUM_ICONS) { selIcon = idx; dirty = 1; }
-                }
+            if (releasedOn == B_BACK || (down & (KEY_B | KEY_START))) { goState(STATE_MENU); continue; }
+            if ((down & KEY_TOUCH) && tx >= IC_OX && ty >= IC_OY) {      // tapping an icon picks it straight away
+                int col = (tx - IC_OX) / IC_CELL, row = (ty - IC_OY) / IC_CELL;
+                int idx = row * IC_COLS + col;
+                if (col < IC_COLS && idx < NUM_ICONS) { selIcon = idx; dirty = 1; }
             }
-            if (down & (KEY_B | KEY_START)) {
-                state = STATE_MENU;
-                continue;
-            }
-            if (dirty) {
-                drawIconsTop();
-                drawIconsBottom();
-                dirty = 0;
-                swiWaitForVBlank();
-                dmaCopy(buf, VRAM_A, sizeof(buf));
-                dmaCopy(subbuf, subGfx, sizeof(subbuf));
-            } else {
-                swiWaitForVBlank();
-            }
+            int topDirty = dirty;
+            if (dirty) { drawIconsTop(); dirty = 0; }
+            drawIconsBottom();
+            swiWaitForVBlank();
+            if (topDirty) dmaCopy(buf, VRAM_A, sizeof(buf));
+            dmaCopy(subbuf, subGfx, sizeof(subbuf));
             continue;
         }
 
         if (state == STATE_PAUSED) {
-            int onResume = hit(tx, ty, BTN_X, RESUME_Y, BTN_W, BTN_H);
-            int onQuit = hit(tx, ty, BTN_X, QUIT_Y, BTN_W, BTN_H);
-            if (((down & KEY_TOUCH) && onResume) || (down & (KEY_START | KEY_A))) {
+            if (releasedOn == B_RESUME || (down & (KEY_START | KEY_A))) {
                 state = STATE_PLAY;
                 ignoreJump = 1;               // the resume tap must not make the cube jump
                 botForce = 1;
                 continue;
             }
-            if (((down & KEY_TOUCH) && onQuit) || (down & KEY_SELECT)) {
-                state = STATE_MENU;
-                continue;
-            }
-            drawPlayBottom(1, tx, ty);
+            if (releasedOn == B_QUIT || (down & KEY_SELECT)) { goState(STATE_MENU); continue; }
+            drawPlayBottom(1);
             swiWaitForVBlank();
             dmaCopy(subbuf, subGfx, sizeof(subbuf));
             continue;
         }
 
         // ---- playing ----
-        int onPause = hit(tx, ty, PZ_X, PZ_Y, PZ_W, PZ_H);
-        if (((down & KEY_TOUCH) && onPause) || (down & KEY_START)) {
+        if (releasedOn == B_PAUSE || (down & KEY_START)) {
             enterPause();
             continue;
         }
-        if (down & KEY_SELECT) {
-            state = STATE_MENU;
-            continue;
-        }
+        if (down & KEY_SELECT) { goState(STATE_MENU); continue; }
 
-        int jump = (held & (KEY_A | KEY_B | KEY_UP | KEY_X)) != 0 ||
-                   ((held & KEY_TOUCH) && !onPause);
+        // A touch that did not start on the pause button is a jump (even if the finger slides over the button).
+        int touchJump = (held & KEY_TOUCH) && pressStart < 0;
+        int jump = (held & (KEY_A | KEY_B | KEY_UP | KEY_X)) != 0 || touchJump;
         int jumpDown = (down & (KEY_A | KEY_B | KEY_UP | KEY_X)) != 0 ||
-                       ((down & KEY_TOUCH) && !onPause);
+                       ((down & KEY_TOUCH) && pressStart < 0);
         if (ignoreJump) {
             if (!jump) ignoreJump = 0;
             jump = 0;
@@ -2079,10 +2284,11 @@ int main(void) {
         drawGame();
 
         int prog = progPx(), botDirty = 0;
-        if (botForce || prog != lastProg || onPause != lastPressed) {
-            drawPlayBottom(0, tx, ty);
+        int pz = pressedBtn == B_PAUSE;
+        if (botForce || prog != lastProg || pz || lastPz) {       // redraw while the pause button bounces
+            drawPlayBottom(0);
             lastProg = prog;
-            lastPressed = onPause;
+            lastPz = pz;
             botForce = 0;
             botDirty = 1;
         }
