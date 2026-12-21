@@ -537,6 +537,7 @@ static const u8 pauseRle[] = {
 };
 
 static u16 blockPx[16 * 16], spikePx[16 * 16], groundPx[32 * 32];
+static u8 blockA32[16 * 16];                       // block opacity rescaled to 0..32 (filled at start-up)
 static u16 pausePx[PAUSE_IMG_W * PAUSE_IMG_H];      // 0 = transparent
 
 static u16 shade(int l, int r, int g, int b) {
@@ -546,6 +547,7 @@ static u16 shade(int l, int r, int g, int b) {
 static void loadTextures(void) {
     for (int i = 0; i < 16 * 16; i++) {
         blockPx[i] = shade(blockTex[i], BLOCK_TINT_R, BLOCK_TINT_G, BLOCK_TINT_B);
+        blockA32[i] = (u8)((blockAlpha[i] * 32 + 15) / 31);
         spikePx[i] = spikeTex[i] == 255 ? 0 : shade(spikeTex[i], SPIKE_TINT_R, SPIKE_TINT_G, SPIKE_TINT_B);
     }
     for (int i = 0; i < 32 * 32; i++)
@@ -557,22 +559,26 @@ static void loadTextures(void) {
 }
 
 // Draw a 16x16 texture whose pixels have an opacity (0-31), blending it over what is already on screen.
+// Blend two RGB555 colours with no division. a = 0..32 (32 = all fg). The three colour channels are spread
+// into separate fields of one 32-bit word, so a single multiply blends all of them at once.
+static inline u16 blend555(u16 fg, u16 bg, u32 a) {
+    u32 f = fg & 0x7FFF, b = bg & 0x7FFF;
+    f = (f | (f << 16)) & 0x03E07C1FU;
+    b = (b | (b << 16)) & 0x03E07C1FU;
+    u32 r = ((f * a + b * (32 - a)) >> 5) & 0x03E07C1FU;
+    return (u16)(r | (r >> 16) | 0x8000);
+}
+
 static void blit16a(const u16 *px, const u8 *alpha, int x, int y) {
     for (int j = 0; j < 16; j++) {
         int yy = y + j;
         if (yy < 0 || yy >= SH) continue;
         for (int i = 0; i < 16; i++) {
             int xx = x + i;
-            int a = alpha[j * 16 + i];
+            int a = alpha[j * 16 + i];                      // 0..32
             if (xx < 0 || xx >= SW || a == 0) continue;
-            u16 fg = px[j * 16 + i];
             u16 *dst = &target[yy * SW + xx];
-            if (a >= 31) { *dst = fg; continue; }
-            u16 bg = *dst;
-            int r = ((bg & 31) * (31 - a) + (fg & 31) * a) / 31;
-            int g = (((bg >> 5) & 31) * (31 - a) + ((fg >> 5) & 31) * a) / 31;
-            int b = (((bg >> 10) & 31) * (31 - a) + ((fg >> 10) & 31) * a) / 31;
-            *dst = (u16)COL(r, g, b);
+            *dst = a >= 32 ? px[j * 16 + i] : blend555(px[j * 16 + i], *dst, (u32)a);
         }
     }
 }
@@ -1203,6 +1209,7 @@ static const u16 shipPx[SHIP_W * SHIP_H] = {      // 0 = transparent
 #define MINI_X 9
 #define MINI_Y 0                                // the icon rests on top of the ship
 static u16 shipTmp[SHIP_W * SHIP_CH];
+static int shipBuiltFor = -1;                   // which icon shipTmp currently holds
 
 static void buildShipSprite(void) {
     memset(shipTmp, 0, sizeof(shipTmp));
@@ -1267,6 +1274,17 @@ static int tileTop(int row) { return GROUND - (row + 1) * TILE; }
 
 static int overlap(int ax, int ay, int aw, int ah, int bx, int by, int bw, int bh) {
     return ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah;
+}
+
+// Index of the first object in column col or later. (Both level lists are sorted by column, so the
+// loops below only visit the few objects that matter instead of scanning the whole level every frame.)
+static int firstAtCol(int col) {
+    int lo = 0, hi = NUM_OBJ;
+    while (lo < hi) {
+        int mid = (lo + hi) >> 1;
+        if (level[mid].col < col) lo = mid + 1; else hi = mid;
+    }
+    return lo;
 }
 
 // The top ground exists only for the ship and the roller (and when gravity is flipped, so the cube has something to stand on).
@@ -1334,8 +1352,7 @@ static void update(int held, int pressed) {
     int cc = (wx + TILE / 2) / TILE;
     if (cc != g.lastCol) {
         g.lastCol = cc;
-        for (int i = 0; i < NUM_OBJ; i++) {
-            if (level[i].col != cc) continue;
+        for (int i = firstAtCol(cc); i < NUM_OBJ && level[i].col == cc; i++) {
             switch (level[i].type) {
                 case O_GLIDER: mode = M_GLIDER; break;
                 case O_BALL:   mode = M_BALL; g.buffer = 0; g.rot = 0; break;
@@ -1347,10 +1364,11 @@ static void update(int held, int pressed) {
     }
 
     // obstacles
-    for (int i = 0; i < NUM_OBJ; i++) {
+    for (int i = firstAtCol(wx / TILE); i < NUM_OBJ; i++) {      // only the columns the cube touches
         const Obj *o = &level[i];
         int bx = o->col * TILE;
-        if (bx + TILE <= wx || bx >= wx + TILE) continue;
+        if (bx >= wx + TILE) break;
+        if (bx + TILE <= wx) continue;
         int top = tileTop(o->row);
         if (o->type == O_SPIKE) {
             if (overlap(wx + 2, py + 2, TILE - 4, TILE - 4, bx + 5, top + 5, 6, 11)) g.dead = 1;
@@ -1433,14 +1451,15 @@ static void drawGame(void) {
     drawGround(g.scroll >> 8, ceilingOn());
 
     int s = g.scroll >> 8;
-    for (int i = 0; i < NUM_OBJ; i++) {
+    for (int i = firstAtCol(s / TILE); i < NUM_OBJ; i++) {       // only what is on screen
         const Obj *o = &level[i];
         int sx = o->col * TILE - s;
-        if (sx < -TILE || sx >= SW) continue;
+        if (sx >= SW) break;
+        if (sx < -TILE) continue;
         int top = tileTop(o->row);
         switch (o->type) {
             case O_BLOCK:
-                blit16a(blockPx, blockAlpha, sx, top);
+                blit16a(blockPx, blockA32, sx, top);
                 break;
             case O_SPIKE:    spike(sx, top, COL(31, 6, 10)); break;
             case O_SPIKE_DN: spikeDown(sx, top, COL(31, 6, 10)); break;
@@ -1463,7 +1482,7 @@ static void drawGame(void) {
             drawBall(PLAYER_X + 8, py + 8, g.rot >> 4);
         } else {
             int tilt = g.vy * 45 / GL_MAX;                 // nose points where the ship is going (+-45 deg)
-            buildShipSprite();
+            if (shipBuiltFor != selIcon) { buildShipSprite(); shipBuiltFor = selIcon; }
             drawSpriteRot(shipTmp, SHIP_W, SHIP_CH, PLAYER_X + 8, py + 8, tilt, gdir == -1);
         }
     } else if (g.deadTimer < 12) {
