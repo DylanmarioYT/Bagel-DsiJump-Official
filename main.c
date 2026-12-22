@@ -81,220 +81,1900 @@ static int ceilY = 24;                // y of the ceiling (set per level)
 #define BK_H 16
 
 // ---------- level data ----------
-// Imported from the Geometry Dash level "Dsi Test L1" (made by the player).
-// col = tile column, row = tile row counted up from the floor (0 = on the floor).
-enum { O_BLOCK, O_SPIKE, O_SPIKE_DN, O_GLIDER, O_CUBE, O_FLIP, O_NORMAL, O_BALL, O_SPIKE_CEIL };
-typedef struct { u16 col; u8 row; u8 type; } Obj;
+// Every object has a centre (cx, cy) in pixels (cy = height above the ground) and a rotation:
+//   blocks, spikes, small spikes, pads: 0..3 = quarter turns clockwise from "up" (after any flips).
+//   coins: rot = which coin it is.   portals: rot 255 = works on the whole column (the older levels),
+//   otherwise the player has to touch the portal (which is one block wide and three tall).
+enum { O_BLOCK, O_SPIKE, O_SSPIKE, O_PAD_Y, O_PAD_B, O_PAD_P, O_ORB_Y, O_ORB_B, O_ORB_G, O_ORB_R, O_ORB_P, O_COIN,
+       O_P_SHIP, O_P_CUBE, O_P_FLIP, O_P_NORMAL, O_P_BALL, O_P_UFO, O_P_BIG, O_P_MINI };
+typedef struct { s16 cx; s16 cy; u8 type; u8 rot; } Obj;
+
 static const Obj level1[] = {
-    {14, 0, O_SPIKE},
-    {15, 0, O_SPIKE},
-    {26, 0, O_SPIKE},
-    {27, 0, O_SPIKE},
-    {31, 1, O_FLIP},
-    {33, 3, O_NORMAL},
-    {35, 1, O_GLIDER},
-    {45, 0, O_BLOCK},
-    {45, 1, O_BLOCK},
-    {45, 2, O_BLOCK},
-    {45, 3, O_SPIKE},
-    {51, 1, O_BLOCK},
-    {51, 2, O_SPIKE},
-    {52, 1, O_BLOCK},
-    {52, 2, O_SPIKE},
-    {53, 1, O_BLOCK},
-    {53, 2, O_SPIKE},
-    {53, 7, O_BLOCK},
-    {54, 1, O_BLOCK},
-    {54, 2, O_SPIKE},
-    {54, 7, O_BLOCK},
-    {55, 1, O_BLOCK},
-    {55, 2, O_SPIKE},
-    {56, 0, O_BLOCK},
-    {56, 1, O_BLOCK},
-    {56, 2, O_BLOCK},
-    {57, 2, O_BLOCK},
-    {57, 3, O_BLOCK},
-    {57, 4, O_BLOCK},
-    {57, 5, O_BLOCK},
-    {57, 6, O_SPIKE},
-    // ---- roller (ball) section ----
-    {67, 0, O_BALL},
-    {81, 0, O_SPIKE},
-    {91, 0, O_SPIKE_CEIL},
-    {101, 0, O_SPIKE},
-    {111, 0, O_SPIKE_CEIL}
+    {232, 8, O_SPIKE, 0},
+    {248, 8, O_SPIKE, 0},
+    {424, 8, O_SPIKE, 0},
+    {440, 8, O_SPIKE, 0},
+    {504, 24, O_P_FLIP, 255},
+    {536, 56, O_P_NORMAL, 255},
+    {568, 24, O_P_SHIP, 255},
+    {728, 8, O_BLOCK, 0},
+    {728, 24, O_BLOCK, 0},
+    {728, 40, O_BLOCK, 0},
+    {728, 56, O_SPIKE, 0},
+    {824, 24, O_BLOCK, 0},
+    {824, 40, O_SPIKE, 0},
+    {840, 24, O_BLOCK, 0},
+    {840, 40, O_SPIKE, 0},
+    {856, 24, O_BLOCK, 0},
+    {856, 40, O_SPIKE, 0},
+    {856, 120, O_BLOCK, 0},
+    {872, 24, O_BLOCK, 0},
+    {872, 40, O_SPIKE, 0},
+    {872, 120, O_BLOCK, 0},
+    {888, 24, O_BLOCK, 0},
+    {888, 40, O_SPIKE, 0},
+    {904, 8, O_BLOCK, 0},
+    {904, 24, O_BLOCK, 0},
+    {904, 40, O_BLOCK, 0},
+    {920, 40, O_BLOCK, 0},
+    {920, 56, O_BLOCK, 0},
+    {920, 72, O_BLOCK, 0},
+    {920, 88, O_BLOCK, 0},
+    {920, 104, O_SPIKE, 0},
+    {1080, 8, O_P_BALL, 255},
+    {1304, 8, O_SPIKE, 0},
+    {1464, 128, O_SPIKE, 2},
+    {1624, 8, O_SPIKE, 0},
+    {1784, 128, O_SPIKE, 2}
 };
 
-// "Dsi test 2": cube staircase, glider section, then a roller section. Uses the full screen height.
 static const Obj level2[] = {
-    {9, 0, O_SPIKE},
-    {17, 0, O_SPIKE},
-    {18, 0, O_SPIKE},
-    {24, 0, O_BLOCK},
-    {24, 1, O_BLOCK},
-    {26, 0, O_BLOCK},
-    {31, 0, O_SPIKE},
-    {32, 0, O_SPIKE},
-    {33, 0, O_SPIKE},
-    {39, 0, O_SPIKE},
-    {40, 0, O_SPIKE},
-    {41, 0, O_SPIKE},
-    {46, 0, O_BLOCK},
-    {46, 1, O_BLOCK},
-    {50, 0, O_BLOCK},
-    {50, 1, O_BLOCK},
-    {50, 2, O_BLOCK},
-    {54, 0, O_BLOCK},
-    {54, 1, O_BLOCK},
-    {54, 2, O_BLOCK},
-    {54, 3, O_BLOCK},
-    {58, 0, O_BLOCK},
-    {58, 1, O_BLOCK},
-    {58, 2, O_BLOCK},
-    {58, 3, O_BLOCK},
-    {58, 4, O_BLOCK},
-    {62, 0, O_BLOCK},
-    {62, 1, O_BLOCK},
-    {62, 2, O_BLOCK},
-    {62, 3, O_BLOCK},
-    {62, 4, O_BLOCK},
-    {62, 5, O_BLOCK},
-    {63, 5, O_BLOCK},
-    {64, 0, O_BLOCK},
-    {64, 1, O_BLOCK},
-    {64, 2, O_BLOCK},
-    {64, 3, O_BLOCK},
-    {64, 5, O_BLOCK},
-    {65, 3, O_BLOCK},
-    {65, 5, O_BLOCK},
-    {66, 0, O_BLOCK},
-    {66, 1, O_BLOCK},
-    {66, 3, O_BLOCK},
-    {66, 5, O_BLOCK},
-    {67, 1, O_BLOCK},
-    {67, 3, O_BLOCK},
-    {67, 5, O_BLOCK},
-    {67, 6, O_SPIKE},
-    {68, 1, O_BLOCK},
-    {68, 3, O_BLOCK},
-    {68, 5, O_BLOCK},
-    {68, 6, O_SPIKE},
-    {69, 1, O_BLOCK},
-    {69, 3, O_BLOCK},
-    {69, 5, O_BLOCK},
-    {69, 6, O_SPIKE},
-    {70, 0, O_BLOCK},
-    {70, 1, O_BLOCK},
-    {70, 3, O_BLOCK},
-    {70, 5, O_BLOCK},
-    {71, 3, O_BLOCK},
-    {71, 5, O_BLOCK},
-    {72, 0, O_BLOCK},
-    {72, 1, O_BLOCK},
-    {72, 2, O_BLOCK},
-    {72, 3, O_BLOCK},
-    {72, 5, O_BLOCK},
-    {73, 5, O_BLOCK},
-    {74, 0, O_BLOCK},
-    {74, 1, O_BLOCK},
-    {74, 2, O_BLOCK},
-    {74, 3, O_BLOCK},
-    {74, 4, O_BLOCK},
-    {74, 5, O_BLOCK},
-    {75, 7, O_GLIDER},
-    {80, 0, O_BLOCK},
-    {80, 1, O_BLOCK},
-    {80, 2, O_BLOCK},
-    {80, 3, O_BLOCK},
-    {80, 4, O_BLOCK},
-    {80, 5, O_BLOCK},
-    {80, 6, O_SPIKE},
-    {84, 8, O_SPIKE_DN},
-    {84, 9, O_BLOCK},
-    {88, 0, O_BLOCK},
-    {88, 1, O_BLOCK},
-    {88, 2, O_BLOCK},
-    {88, 3, O_BLOCK},
-    {88, 4, O_BLOCK},
-    {88, 5, O_BLOCK},
-    {88, 6, O_SPIKE},
-    {92, 8, O_SPIKE_DN},
-    {92, 9, O_BLOCK},
-    {94, 0, O_BLOCK},
-    {94, 1, O_BLOCK},
-    {94, 2, O_BLOCK},
-    {94, 3, O_BLOCK},
-    {94, 4, O_BLOCK},
-    {94, 6, O_BALL},
-    {95, 4, O_BLOCK},
-    {95, 8, O_BLOCK},
-    {95, 9, O_BLOCK},
-    {96, 4, O_BLOCK},
-    {96, 8, O_BLOCK},
-    {97, 4, O_BLOCK},
-    {97, 8, O_BLOCK},
-    {98, 4, O_BLOCK},
-    {98, 8, O_BLOCK},
-    {99, 4, O_BLOCK},
-    {99, 5, O_SPIKE},
-    {99, 8, O_BLOCK},
-    {100, 4, O_BLOCK},
-    {100, 8, O_BLOCK},
-    {101, 4, O_BLOCK},
-    {101, 8, O_BLOCK},
-    {102, 4, O_BLOCK},
-    {102, 8, O_BLOCK},
-    {103, 4, O_BLOCK},
-    {103, 8, O_BLOCK},
-    {104, 0, O_BLOCK},
-    {104, 1, O_BLOCK},
-    {104, 2, O_BLOCK},
-    {104, 3, O_BLOCK},
-    {104, 4, O_BLOCK},
-    {104, 7, O_SPIKE_DN},
-    {104, 8, O_BLOCK},
-    {105, 0, O_BLOCK},
-    {105, 8, O_BLOCK},
-    {105, 9, O_BLOCK},
-    {106, 0, O_BLOCK},
-    {106, 1, O_BLOCK},
-    {106, 2, O_BLOCK},
-    {106, 3, O_BLOCK},
-    {107, 3, O_BLOCK},
-    {107, 9, O_BLOCK},
-    {108, 3, O_BLOCK},
-    {108, 9, O_BLOCK},
-    {109, 3, O_BLOCK},
-    {109, 4, O_SPIKE},
-    {109, 9, O_BLOCK},
-    {110, 3, O_BLOCK},
-    {110, 9, O_BLOCK},
-    {111, 3, O_BLOCK},
-    {111, 9, O_BLOCK},
-    {112, 3, O_BLOCK},
-    {112, 9, O_BLOCK},
-    {113, 3, O_BLOCK},
-    {113, 9, O_BLOCK},
-    {114, 0, O_BLOCK},
-    {114, 1, O_BLOCK},
-    {114, 2, O_BLOCK},
-    {114, 3, O_BLOCK},
-    {114, 9, O_BLOCK},
-    {115, 9, O_BLOCK},
-    {116, 9, O_BLOCK},
-    {117, 8, O_SPIKE_DN},
-    {117, 9, O_BLOCK}
+    {152, 8, O_SPIKE, 0},
+    {280, 8, O_SPIKE, 0},
+    {296, 8, O_SPIKE, 0},
+    {392, 8, O_BLOCK, 0},
+    {392, 24, O_BLOCK, 0},
+    {424, 8, O_BLOCK, 0},
+    {504, 8, O_SPIKE, 0},
+    {520, 8, O_SPIKE, 0},
+    {536, 8, O_SPIKE, 0},
+    {632, 8, O_SPIKE, 0},
+    {648, 8, O_SPIKE, 0},
+    {664, 8, O_SPIKE, 0},
+    {744, 8, O_BLOCK, 0},
+    {744, 24, O_BLOCK, 0},
+    {808, 8, O_BLOCK, 0},
+    {808, 24, O_BLOCK, 0},
+    {808, 40, O_BLOCK, 0},
+    {872, 8, O_BLOCK, 0},
+    {872, 24, O_BLOCK, 0},
+    {872, 40, O_BLOCK, 0},
+    {872, 56, O_BLOCK, 0},
+    {936, 8, O_BLOCK, 0},
+    {936, 24, O_BLOCK, 0},
+    {936, 40, O_BLOCK, 0},
+    {936, 56, O_BLOCK, 0},
+    {936, 72, O_BLOCK, 0},
+    {1000, 8, O_BLOCK, 0},
+    {1000, 24, O_BLOCK, 0},
+    {1000, 40, O_BLOCK, 0},
+    {1000, 56, O_BLOCK, 0},
+    {1000, 72, O_BLOCK, 0},
+    {1000, 88, O_BLOCK, 0},
+    {1016, 88, O_BLOCK, 0},
+    {1032, 8, O_BLOCK, 0},
+    {1032, 24, O_BLOCK, 0},
+    {1032, 40, O_BLOCK, 0},
+    {1032, 56, O_BLOCK, 0},
+    {1032, 88, O_BLOCK, 0},
+    {1048, 56, O_BLOCK, 0},
+    {1048, 88, O_BLOCK, 0},
+    {1064, 8, O_BLOCK, 0},
+    {1064, 24, O_BLOCK, 0},
+    {1064, 56, O_BLOCK, 0},
+    {1064, 88, O_BLOCK, 0},
+    {1080, 24, O_BLOCK, 0},
+    {1080, 56, O_BLOCK, 0},
+    {1080, 88, O_BLOCK, 0},
+    {1080, 104, O_SPIKE, 0},
+    {1096, 24, O_BLOCK, 0},
+    {1096, 56, O_BLOCK, 0},
+    {1096, 88, O_BLOCK, 0},
+    {1096, 104, O_SPIKE, 0},
+    {1112, 24, O_BLOCK, 0},
+    {1112, 56, O_BLOCK, 0},
+    {1112, 88, O_BLOCK, 0},
+    {1112, 104, O_SPIKE, 0},
+    {1128, 8, O_BLOCK, 0},
+    {1128, 24, O_BLOCK, 0},
+    {1128, 56, O_BLOCK, 0},
+    {1128, 88, O_BLOCK, 0},
+    {1144, 56, O_BLOCK, 0},
+    {1144, 88, O_BLOCK, 0},
+    {1160, 8, O_BLOCK, 0},
+    {1160, 24, O_BLOCK, 0},
+    {1160, 40, O_BLOCK, 0},
+    {1160, 56, O_BLOCK, 0},
+    {1160, 88, O_BLOCK, 0},
+    {1176, 88, O_BLOCK, 0},
+    {1192, 8, O_BLOCK, 0},
+    {1192, 24, O_BLOCK, 0},
+    {1192, 40, O_BLOCK, 0},
+    {1192, 56, O_BLOCK, 0},
+    {1192, 72, O_BLOCK, 0},
+    {1192, 88, O_BLOCK, 0},
+    {1208, 120, O_P_SHIP, 255},
+    {1288, 8, O_BLOCK, 0},
+    {1288, 24, O_BLOCK, 0},
+    {1288, 40, O_BLOCK, 0},
+    {1288, 56, O_BLOCK, 0},
+    {1288, 72, O_BLOCK, 0},
+    {1288, 88, O_BLOCK, 0},
+    {1288, 104, O_SPIKE, 0},
+    {1352, 136, O_SPIKE, 2},
+    {1352, 152, O_BLOCK, 0},
+    {1416, 8, O_BLOCK, 0},
+    {1416, 24, O_BLOCK, 0},
+    {1416, 40, O_BLOCK, 0},
+    {1416, 56, O_BLOCK, 0},
+    {1416, 72, O_BLOCK, 0},
+    {1416, 88, O_BLOCK, 0},
+    {1416, 104, O_SPIKE, 0},
+    {1480, 136, O_SPIKE, 2},
+    {1480, 152, O_BLOCK, 0},
+    {1512, 8, O_BLOCK, 0},
+    {1512, 24, O_BLOCK, 0},
+    {1512, 40, O_BLOCK, 0},
+    {1512, 56, O_BLOCK, 0},
+    {1512, 72, O_BLOCK, 0},
+    {1512, 104, O_P_BALL, 255},
+    {1528, 72, O_BLOCK, 0},
+    {1528, 136, O_BLOCK, 0},
+    {1528, 152, O_BLOCK, 0},
+    {1544, 72, O_BLOCK, 0},
+    {1544, 136, O_BLOCK, 0},
+    {1560, 72, O_BLOCK, 0},
+    {1560, 136, O_BLOCK, 0},
+    {1576, 72, O_BLOCK, 0},
+    {1576, 136, O_BLOCK, 0},
+    {1592, 72, O_BLOCK, 0},
+    {1592, 88, O_SPIKE, 0},
+    {1592, 136, O_BLOCK, 0},
+    {1608, 72, O_BLOCK, 0},
+    {1608, 136, O_BLOCK, 0},
+    {1624, 72, O_BLOCK, 0},
+    {1624, 136, O_BLOCK, 0},
+    {1640, 72, O_BLOCK, 0},
+    {1640, 136, O_BLOCK, 0},
+    {1656, 72, O_BLOCK, 0},
+    {1656, 136, O_BLOCK, 0},
+    {1672, 8, O_BLOCK, 0},
+    {1672, 24, O_BLOCK, 0},
+    {1672, 40, O_BLOCK, 0},
+    {1672, 56, O_BLOCK, 0},
+    {1672, 72, O_BLOCK, 0},
+    {1672, 120, O_SPIKE, 2},
+    {1672, 136, O_BLOCK, 0},
+    {1688, 8, O_BLOCK, 0},
+    {1688, 136, O_BLOCK, 0},
+    {1688, 152, O_BLOCK, 0},
+    {1704, 8, O_BLOCK, 0},
+    {1704, 24, O_BLOCK, 0},
+    {1704, 40, O_BLOCK, 0},
+    {1704, 56, O_BLOCK, 0},
+    {1720, 56, O_BLOCK, 0},
+    {1720, 152, O_BLOCK, 0},
+    {1736, 56, O_BLOCK, 0},
+    {1736, 152, O_BLOCK, 0},
+    {1752, 56, O_BLOCK, 0},
+    {1752, 72, O_SPIKE, 0},
+    {1752, 152, O_BLOCK, 0},
+    {1768, 56, O_BLOCK, 0},
+    {1768, 152, O_BLOCK, 0},
+    {1784, 56, O_BLOCK, 0},
+    {1784, 152, O_BLOCK, 0},
+    {1800, 56, O_BLOCK, 0},
+    {1800, 152, O_BLOCK, 0},
+    {1816, 56, O_BLOCK, 0},
+    {1816, 152, O_BLOCK, 0},
+    {1832, 8, O_BLOCK, 0},
+    {1832, 24, O_BLOCK, 0},
+    {1832, 40, O_BLOCK, 0},
+    {1832, 56, O_BLOCK, 0},
+    {1832, 152, O_BLOCK, 0},
+    {1848, 152, O_BLOCK, 0},
+    {1864, 152, O_BLOCK, 0},
+    {1880, 136, O_SPIKE, 2},
+    {1880, 152, O_BLOCK, 0}
 };
 
-typedef struct { const Obj *objs; int count; int cols; int ceil; const char *name; } LevelInfo;
+// "stereo madness 2 DSI", converted from your own level file.
+static const Obj level3[] = {
+    {152, 8, O_SPIKE, 0},
+    {280, 3, O_SSPIKE, 0},
+    {296, 8, O_SPIKE, 0},
+    {424, 8, O_BLOCK, 0},
+    {424, 24, O_BLOCK, 0},
+    {472, 40, O_SPIKE, 3},
+    {488, 29, O_SSPIKE, 2},
+    {488, 40, O_BLOCK, 0},
+    {488, 51, O_SSPIKE, 0},
+    {499, 40, O_SSPIKE, 1},
+    {520, 1, O_PAD_Y, 0},
+    {568, 8, O_BLOCK, 3},
+    {568, 24, O_BLOCK, 3},
+    {568, 40, O_BLOCK, 0},
+    {584, 8, O_BLOCK, 0},
+    {584, 40, O_BLOCK, 0},
+    {600, 8, O_BLOCK, 0},
+    {600, 40, O_BLOCK, 0},
+    {616, 8, O_BLOCK, 0},
+    {616, 40, O_BLOCK, 1},
+    {632, 8, O_BLOCK, 0},
+    {632, 24, O_BLOCK, 0},
+    {648, 8, O_BLOCK, 0},
+    {648, 24, O_BLOCK, 0},
+    {656, 72, O_SPIKE, 0},
+    {664, 8, O_BLOCK, 0},
+    {664, 24, O_BLOCK, 0},
+    {672, 72, O_SPIKE, 0},
+    {680, 8, O_BLOCK, 0},
+    {680, 24, O_BLOCK, 0},
+    {688, 72, O_SPIKE, 0},
+    {696, 8, O_BLOCK, 0},
+    {696, 24, O_BLOCK, 0},
+    {712, 8, O_BLOCK, 0},
+    {712, 24, O_BLOCK, 0},
+    {728, 8, O_BLOCK, 0},
+    {728, 40, O_BLOCK, 0},
+    {728, 53, O_SSPIKE, 0},
+    {744, 8, O_BLOCK, 0},
+    {744, 40, O_BLOCK, 0},
+    {760, 8, O_BLOCK, 0},
+    {760, 40, O_BLOCK, 0},
+    {776, 8, O_BLOCK, 0},
+    {776, 40, O_BLOCK, 0},
+    {792, 8, O_BLOCK, 0},
+    {792, 40, O_BLOCK, 1},
+    {808, 8, O_BLOCK, 0},
+    {808, 24, O_BLOCK, 0},
+    {808, 40, O_SPIKE, 0},
+    {824, 8, O_BLOCK, 0},
+    {824, 24, O_BLOCK, 0},
+    {824, 35, O_SSPIKE, 0},
+    {840, 8, O_BLOCK, 0},
+    {840, 24, O_BLOCK, 0},
+    {856, 8, O_BLOCK, 0},
+    {856, 24, O_BLOCK, 0},
+    {872, 8, O_BLOCK, 0},
+    {872, 24, O_BLOCK, 0},
+    {872, 35, O_SSPIKE, 0},
+    {888, 8, O_BLOCK, 0},
+    {888, 24, O_BLOCK, 0},
+    {888, 40, O_SPIKE, 0},
+    {904, 8, O_BLOCK, 0},
+    {904, 40, O_BLOCK, 0},
+    {920, 8, O_BLOCK, 0},
+    {920, 40, O_BLOCK, 0},
+    {936, 8, O_BLOCK, 0},
+    {936, 40, O_BLOCK, 0},
+    {952, 8, O_BLOCK, 0},
+    {952, 40, O_BLOCK, 0},
+    {954, 56, O_SPIKE, 0},
+    {968, 8, O_BLOCK, 0},
+    {968, 40, O_BLOCK, 0},
+    {968, 56, O_SPIKE, 0},
+    {982, 56, O_SPIKE, 0},
+    {984, 8, O_BLOCK, 0},
+    {984, 40, O_BLOCK, 0},
+    {1000, 8, O_BLOCK, 0},
+    {1000, 40, O_BLOCK, 0},
+    {1016, 8, O_BLOCK, 0},
+    {1016, 40, O_BLOCK, 0},
+    {1032, 8, O_BLOCK, 1},
+    {1032, 24, O_BLOCK, 1},
+    {1032, 40, O_BLOCK, 1},
+    {1160, 56, O_SPIKE, 0},
+    {1528, 4, O_PAD_B, 0},
+    {1784, 182, O_PAD_B, 2},
+    {1792, 168, O_COIN, 0},
+    {1800, 182, O_PAD_B, 2},
+    {1848, 56, O_P_FLIP, 0},
+    {1864, 200, O_SPIKE, 3},
+    {1864, 216, O_SPIKE, 3},
+    {1864, 232, O_SPIKE, 3},
+    {1880, 184, O_SPIKE, 2},
+    {1880, 200, O_BLOCK, 0},
+    {1880, 216, O_BLOCK, 0},
+    {1880, 232, O_BLOCK, 0},
+    {1896, 200, O_SPIKE, 1},
+    {1896, 216, O_SPIKE, 1},
+    {1896, 232, O_SPIKE, 1},
+    {1936, 85, O_SSPIKE, 2},
+    {1944, 99, O_SSPIKE, 0},
+    {1952, 80, O_SPIKE, 2},
+    {1960, 104, O_SPIKE, 0},
+    {1968, 85, O_SSPIKE, 2},
+    {2024, 85, O_SSPIKE, 2},
+    {2024, 99, O_SSPIKE, 0},
+    {2040, 80, O_SPIKE, 2},
+    {2040, 104, O_SPIKE, 0},
+    {2056, 80, O_SPIKE, 2},
+    {2088, 8, O_BLOCK, 3},
+    {2088, 24, O_BLOCK, 3},
+    {2088, 40, O_BLOCK, 3},
+    {2088, 56, O_BLOCK, 0},
+    {2104, 8, O_BLOCK, 0},
+    {2104, 56, O_BLOCK, 0},
+    {2120, 8, O_BLOCK, 0},
+    {2120, 56, O_BLOCK, 0},
+    {2120, 104, O_SPIKE, 3},
+    {2120, 120, O_SPIKE, 3},
+    {2120, 136, O_SPIKE, 3},
+    {2136, 8, O_BLOCK, 0},
+    {2136, 56, O_BLOCK, 0},
+    {2136, 88, O_SPIKE, 2},
+    {2136, 104, O_BLOCK, 0},
+    {2136, 120, O_BLOCK, 0},
+    {2136, 136, O_BLOCK, 0},
+    {2152, 8, O_BLOCK, 0},
+    {2152, 56, O_BLOCK, 0},
+    {2152, 104, O_SPIKE, 1},
+    {2152, 120, O_SPIKE, 1},
+    {2152, 136, O_SPIKE, 1},
+    {2160, 232, O_P_NORMAL, 0},
+    {2168, 8, O_BLOCK, 0},
+    {2168, 56, O_BLOCK, 0},
+    {2184, 8, O_BLOCK, 0},
+    {2184, 56, O_BLOCK, 0},
+    {2200, 8, O_BLOCK, 0},
+    {2200, 56, O_BLOCK, 0},
+    {2200, 67, O_SSPIKE, 0},
+    {2216, 8, O_BLOCK, 0},
+    {2216, 56, O_BLOCK, 0},
+    {2216, 72, O_SPIKE, 0},
+    {2232, 8, O_BLOCK, 0},
+    {2232, 56, O_BLOCK, 0},
+    {2248, 8, O_BLOCK, 0},
+    {2248, 56, O_BLOCK, 0},
+    {2264, 8, O_BLOCK, 0},
+    {2264, 56, O_BLOCK, 0},
+    {2280, 8, O_BLOCK, 0},
+    {2280, 56, O_BLOCK, 0},
+    {2296, 8, O_BLOCK, 0},
+    {2296, 56, O_BLOCK, 0},
+    {2296, 136, O_SPIKE, 3},
+    {2312, 8, O_BLOCK, 0},
+    {2312, 56, O_BLOCK, 0},
+    {2312, 65, O_PAD_Y, 0},
+    {2312, 120, O_SPIKE, 2},
+    {2312, 136, O_BLOCK, 0},
+    {2328, 8, O_BLOCK, 0},
+    {2328, 56, O_BLOCK, 0},
+    {2328, 120, O_SPIKE, 2},
+    {2328, 136, O_BLOCK, 0},
+    {2344, 8, O_BLOCK, 0},
+    {2344, 56, O_BLOCK, 0},
+    {2344, 120, O_SPIKE, 2},
+    {2344, 136, O_BLOCK, 0},
+    {2360, 8, O_BLOCK, 0},
+    {2360, 56, O_BLOCK, 0},
+    {2360, 120, O_SPIKE, 2},
+    {2360, 136, O_BLOCK, 0},
+    {2376, 8, O_BLOCK, 0},
+    {2376, 56, O_BLOCK, 0},
+    {2376, 65, O_PAD_Y, 0},
+    {2376, 120, O_SPIKE, 2},
+    {2376, 136, O_BLOCK, 0},
+    {2392, 8, O_BLOCK, 0},
+    {2392, 56, O_BLOCK, 0},
+    {2392, 120, O_SPIKE, 2},
+    {2392, 136, O_BLOCK, 0},
+    {2408, 8, O_BLOCK, 0},
+    {2408, 56, O_BLOCK, 0},
+    {2408, 120, O_SPIKE, 2},
+    {2408, 136, O_BLOCK, 0},
+    {2424, 8, O_BLOCK, 0},
+    {2424, 56, O_BLOCK, 0},
+    {2424, 120, O_SPIKE, 2},
+    {2424, 136, O_BLOCK, 0},
+    {2440, 8, O_BLOCK, 0},
+    {2440, 56, O_BLOCK, 0},
+    {2440, 65, O_PAD_Y, 0},
+    {2440, 120, O_SPIKE, 2},
+    {2440, 136, O_BLOCK, 0},
+    {2456, 8, O_BLOCK, 0},
+    {2456, 56, O_BLOCK, 0},
+    {2456, 136, O_SPIKE, 1},
+    {2472, 8, O_BLOCK, 0},
+    {2472, 56, O_BLOCK, 0},
+    {2488, 8, O_BLOCK, 0},
+    {2488, 56, O_BLOCK, 0},
+    {2488, 184, O_BLOCK, 3},
+    {2488, 200, O_BLOCK, 3},
+    {2488, 216, O_BLOCK, 3},
+    {2488, 232, O_BLOCK, 3},
+    {2488, 248, O_BLOCK, 3},
+    {2488, 264, O_BLOCK, 3},
+    {2488, 280, O_BLOCK, 3},
+    {2488, 296, O_BLOCK, 3},
+    {2488, 312, O_BLOCK, 3},
+    {2488, 328, O_BLOCK, 3},
+    {2488, 344, O_BLOCK, 3},
+    {2488, 360, O_BLOCK, 3},
+    {2504, 8, O_BLOCK, 0},
+    {2504, 56, O_BLOCK, 0},
+    {2504, 184, O_BLOCK, 2},
+    {2504, 360, O_BLOCK, 0},
+    {2520, 8, O_BLOCK, 0},
+    {2520, 56, O_BLOCK, 0},
+    {2520, 65, O_PAD_Y, 0},
+    {2520, 104, O_P_FLIP, 0},
+    {2520, 184, O_BLOCK, 2},
+    {2520, 360, O_BLOCK, 0},
+    {2536, 8, O_BLOCK, 0},
+    {2536, 56, O_BLOCK, 0},
+    {2536, 184, O_BLOCK, 2},
+    {2536, 360, O_BLOCK, 0},
+    {2552, 8, O_BLOCK, 0},
+    {2552, 56, O_BLOCK, 0},
+    {2552, 184, O_BLOCK, 2},
+    {2552, 360, O_BLOCK, 0},
+    {2568, 8, O_BLOCK, 0},
+    {2568, 72, O_BLOCK, 3},
+    {2568, 88, O_BLOCK, 3},
+    {2568, 104, O_BLOCK, 3},
+    {2568, 120, O_BLOCK, 3},
+    {2568, 136, O_BLOCK, 0},
+    {2568, 147, O_SSPIKE, 0},
+    {2568, 184, O_BLOCK, 2},
+    {2568, 360, O_BLOCK, 0},
+    {2584, 8, O_BLOCK, 0},
+    {2584, 136, O_BLOCK, 1},
+    {2584, 147, O_SSPIKE, 0},
+    {2584, 184, O_BLOCK, 2},
+    {2584, 360, O_BLOCK, 0},
+    {2600, 8, O_BLOCK, 0},
+    {2600, 120, O_BLOCK, 0},
+    {2600, 131, O_SSPIKE, 0},
+    {2600, 184, O_BLOCK, 2},
+    {2600, 360, O_BLOCK, 0},
+    {2616, 8, O_BLOCK, 0},
+    {2616, 120, O_BLOCK, 0},
+    {2616, 184, O_BLOCK, 2},
+    {2616, 360, O_BLOCK, 0},
+    {2632, 8, O_BLOCK, 0},
+    {2632, 120, O_BLOCK, 0},
+    {2632, 173, O_SSPIKE, 2},
+    {2632, 184, O_BLOCK, 2},
+    {2632, 360, O_BLOCK, 0},
+    {2648, 8, O_BLOCK, 0},
+    {2648, 120, O_BLOCK, 0},
+    {2648, 168, O_SPIKE, 2},
+    {2648, 184, O_BLOCK, 2},
+    {2648, 360, O_BLOCK, 0},
+    {2664, 8, O_BLOCK, 0},
+    {2664, 120, O_BLOCK, 0},
+    {2664, 184, O_BLOCK, 2},
+    {2664, 360, O_BLOCK, 0},
+    {2680, 8, O_BLOCK, 0},
+    {2680, 120, O_BLOCK, 0},
+    {2680, 184, O_BLOCK, 2},
+    {2680, 360, O_BLOCK, 0},
+    {2696, 8, O_BLOCK, 0},
+    {2696, 120, O_BLOCK, 0},
+    {2696, 131, O_SSPIKE, 0},
+    {2696, 184, O_BLOCK, 2},
+    {2696, 360, O_BLOCK, 0},
+    {2712, 8, O_BLOCK, 0},
+    {2712, 120, O_BLOCK, 0},
+    {2712, 184, O_BLOCK, 2},
+    {2712, 360, O_BLOCK, 0},
+    {2728, 8, O_BLOCK, 0},
+    {2728, 120, O_BLOCK, 0},
+    {2728, 184, O_BLOCK, 2},
+    {2728, 360, O_BLOCK, 0},
+    {2744, 8, O_BLOCK, 1},
+    {2744, 24, O_BLOCK, 1},
+    {2744, 40, O_BLOCK, 1},
+    {2744, 56, O_BLOCK, 1},
+    {2744, 72, O_BLOCK, 1},
+    {2744, 88, O_BLOCK, 1},
+    {2744, 104, O_BLOCK, 1},
+    {2744, 120, O_BLOCK, 1},
+    {2744, 168, O_SPIKE, 2},
+    {2744, 184, O_BLOCK, 2},
+    {2744, 200, O_BLOCK, 1},
+    {2744, 216, O_BLOCK, 1},
+    {2744, 232, O_BLOCK, 1},
+    {2744, 248, O_BLOCK, 1},
+    {2744, 264, O_BLOCK, 1},
+    {2744, 280, O_BLOCK, 1},
+    {2744, 296, O_BLOCK, 1},
+    {2744, 312, O_BLOCK, 1},
+    {2744, 328, O_BLOCK, 1},
+    {2744, 344, O_BLOCK, 1},
+    {2744, 360, O_BLOCK, 1},
+    {2760, 152, O_P_NORMAL, 0},
+    {2856, 8, O_BLOCK, 3},
+    {2856, 24, O_BLOCK, 3},
+    {2856, 40, O_BLOCK, 3},
+    {2856, 56, O_BLOCK, 3},
+    {2856, 72, O_BLOCK, 0},
+    {2856, 88, O_SPIKE, 0},
+    {2872, 8, O_BLOCK, 1},
+    {2872, 24, O_BLOCK, 1},
+    {2872, 40, O_BLOCK, 1},
+    {2872, 56, O_BLOCK, 1},
+    {2872, 72, O_BLOCK, 1},
+    {2872, 83, O_SSPIKE, 0},
+    {2920, 88, O_SPIKE, 2},
+    {2920, 104, O_BLOCK, 0},
+    {2936, 88, O_SPIKE, 2},
+    {2936, 104, O_BLOCK, 0},
+    {2968, 8, O_BLOCK, 0},
+    {2968, 24, O_BLOCK, 0},
+    {2968, 40, O_SPIKE, 0},
+    {3016, 56, O_SPIKE, 0},
+    {3032, 56, O_SPIKE, 0},
+    {3048, 56, O_SPIKE, 0},
+    {3080, 3, O_SSPIKE, 0},
+    {3096, 3, O_SSPIKE, 0},
+    {3096, 24, O_ORB_Y, 0},
+    {3112, 3, O_SSPIKE, 0},
+    {3128, 3, O_SSPIKE, 0},
+    {3144, 8, O_BLOCK, 3},
+    {3144, 24, O_BLOCK, 3},
+    {3144, 40, O_BLOCK, 0},
+    {3160, 8, O_BLOCK, 0},
+    {3160, 40, O_BLOCK, 0},
+    {3160, 88, O_SPIKE, 3},
+    {3176, 8, O_BLOCK, 0},
+    {3176, 40, O_BLOCK, 0},
+    {3176, 72, O_SPIKE, 2},
+    {3176, 88, O_BLOCK, 0},
+    {3192, 8, O_BLOCK, 0},
+    {3192, 40, O_BLOCK, 0},
+    {3192, 72, O_SPIKE, 2},
+    {3192, 88, O_BLOCK, 0},
+    {3208, 8, O_BLOCK, 0},
+    {3208, 40, O_BLOCK, 0},
+    {3208, 88, O_SPIKE, 1},
+    {3224, 8, O_BLOCK, 0},
+    {3224, 40, O_BLOCK, 0},
+    {3240, 8, O_BLOCK, 0},
+    {3240, 40, O_BLOCK, 0},
+    {3240, 51, O_SSPIKE, 0},
+    {3256, 8, O_BLOCK, 0},
+    {3256, 40, O_BLOCK, 0},
+    {3256, 56, O_SPIKE, 0},
+    {3272, 8, O_BLOCK, 0},
+    {3272, 40, O_BLOCK, 0},
+    {3288, 8, O_BLOCK, 0},
+    {3288, 40, O_BLOCK, 0},
+    {3304, 8, O_BLOCK, 0},
+    {3304, 40, O_BLOCK, 0},
+    {3320, 8, O_BLOCK, 0},
+    {3320, 40, O_BLOCK, 0},
+    {3320, 168, O_BLOCK, 0},
+    {3336, 8, O_BLOCK, 0},
+    {3336, 40, O_BLOCK, 0},
+    {3336, 49, O_PAD_Y, 0},
+    {3336, 88, O_P_FLIP, 0},
+    {3336, 168, O_BLOCK, 0},
+    {3352, 8, O_BLOCK, 0},
+    {3352, 40, O_BLOCK, 0},
+    {3352, 168, O_BLOCK, 0},
+    {3368, 8, O_BLOCK, 0},
+    {3368, 40, O_BLOCK, 0},
+    {3368, 168, O_BLOCK, 0},
+    {3384, 8, O_BLOCK, 0},
+    {3384, 40, O_BLOCK, 0},
+    {3384, 51, O_SSPIKE, 0},
+    {3384, 168, O_BLOCK, 0},
+    {3400, 8, O_BLOCK, 0},
+    {3400, 40, O_BLOCK, 0},
+    {3400, 56, O_SPIKE, 0},
+    {3416, 8, O_BLOCK, 0},
+    {3416, 40, O_BLOCK, 0},
+    {3416, 56, O_SPIKE, 0},
+    {3432, 8, O_BLOCK, 0},
+    {3432, 40, O_BLOCK, 0},
+    {3432, 56, O_SPIKE, 0},
+    {3432, 152, O_BLOCK, 0},
+    {3448, 8, O_BLOCK, 0},
+    {3448, 40, O_BLOCK, 0},
+    {3448, 56, O_SPIKE, 0},
+    {3448, 152, O_BLOCK, 0},
+    {3464, 8, O_BLOCK, 1},
+    {3464, 24, O_BLOCK, 1},
+    {3464, 40, O_BLOCK, 1},
+    {3464, 56, O_SPIKE, 0},
+    {3464, 152, O_BLOCK, 0},
+    {3480, 152, O_BLOCK, 0},
+    {3528, 136, O_BLOCK, 0},
+    {3544, 136, O_BLOCK, 0},
+    {3560, 136, O_BLOCK, 0},
+    {3576, 136, O_BLOCK, 0},
+    {3624, 152, O_BLOCK, 0},
+    {3640, 152, O_BLOCK, 0},
+    {3640, 168, O_BLOCK, 0},
+    {3656, 168, O_BLOCK, 0},
+    {3663, 8, O_PAD_Y, 3},
+    {3663, 24, O_PAD_Y, 3},
+    {3663, 40, O_PAD_Y, 3},
+    {3663, 56, O_PAD_Y, 3},
+    {3672, 8, O_BLOCK, 3},
+    {3672, 24, O_BLOCK, 3},
+    {3672, 40, O_BLOCK, 3},
+    {3672, 56, O_BLOCK, 0},
+    {3672, 65, O_PAD_Y, 0},
+    {3672, 104, O_P_NORMAL, 0},
+    {3672, 168, O_BLOCK, 0},
+    {3688, 8, O_BLOCK, 0},
+    {3688, 56, O_BLOCK, 0},
+    {3688, 65, O_PAD_Y, 0},
+    {3688, 168, O_BLOCK, 0},
+    {3704, 8, O_BLOCK, 0},
+    {3704, 56, O_BLOCK, 0},
+    {3704, 65, O_PAD_Y, 0},
+    {3720, 8, O_BLOCK, 1},
+    {3720, 24, O_BLOCK, 1},
+    {3720, 40, O_BLOCK, 1},
+    {3720, 56, O_BLOCK, 1},
+    {3720, 65, O_PAD_Y, 0},
+    {3729, 8, O_PAD_Y, 1},
+    {3729, 24, O_PAD_Y, 1},
+    {3729, 40, O_PAD_Y, 1},
+    {3729, 56, O_PAD_Y, 1},
+    {3759, 8, O_PAD_Y, 3},
+    {3759, 24, O_PAD_Y, 3},
+    {3759, 40, O_PAD_Y, 3},
+    {3759, 56, O_PAD_Y, 3},
+    {3759, 72, O_PAD_Y, 3},
+    {3759, 88, O_PAD_Y, 3},
+    {3759, 104, O_PAD_Y, 3},
+    {3768, 8, O_BLOCK, 3},
+    {3768, 24, O_BLOCK, 3},
+    {3768, 40, O_BLOCK, 3},
+    {3768, 56, O_BLOCK, 3},
+    {3768, 72, O_BLOCK, 3},
+    {3768, 88, O_BLOCK, 3},
+    {3768, 104, O_BLOCK, 0},
+    {3768, 113, O_PAD_Y, 0},
+    {3784, 8, O_BLOCK, 0},
+    {3784, 104, O_BLOCK, 0},
+    {3784, 113, O_PAD_Y, 0},
+    {3800, 8, O_BLOCK, 0},
+    {3800, 104, O_BLOCK, 0},
+    {3800, 113, O_PAD_Y, 0},
+    {3816, 8, O_BLOCK, 1},
+    {3816, 24, O_BLOCK, 1},
+    {3816, 40, O_BLOCK, 1},
+    {3816, 56, O_BLOCK, 1},
+    {3816, 72, O_BLOCK, 1},
+    {3816, 88, O_BLOCK, 1},
+    {3816, 104, O_BLOCK, 1},
+    {3816, 113, O_PAD_Y, 0},
+    {3825, 8, O_PAD_Y, 1},
+    {3825, 24, O_PAD_Y, 1},
+    {3825, 40, O_PAD_Y, 1},
+    {3825, 56, O_PAD_Y, 1},
+    {3825, 72, O_PAD_Y, 1},
+    {3825, 88, O_PAD_Y, 1},
+    {3825, 104, O_PAD_Y, 1},
+    {3855, 8, O_PAD_Y, 3},
+    {3855, 24, O_PAD_Y, 3},
+    {3855, 40, O_PAD_Y, 3},
+    {3855, 56, O_PAD_Y, 3},
+    {3855, 72, O_PAD_Y, 3},
+    {3855, 88, O_PAD_Y, 3},
+    {3855, 104, O_PAD_Y, 3},
+    {3855, 120, O_PAD_Y, 3},
+    {3855, 136, O_PAD_Y, 3},
+    {3855, 152, O_PAD_Y, 3},
+    {3864, 8, O_BLOCK, 3},
+    {3864, 24, O_BLOCK, 3},
+    {3864, 40, O_BLOCK, 3},
+    {3864, 56, O_BLOCK, 3},
+    {3864, 72, O_BLOCK, 3},
+    {3864, 88, O_BLOCK, 3},
+    {3864, 104, O_BLOCK, 3},
+    {3864, 120, O_BLOCK, 3},
+    {3864, 136, O_BLOCK, 3},
+    {3864, 152, O_BLOCK, 0},
+    {3864, 161, O_PAD_Y, 0},
+    {3880, 8, O_BLOCK, 0},
+    {3880, 152, O_BLOCK, 0},
+    {3880, 161, O_PAD_Y, 0},
+    {3896, 8, O_BLOCK, 0},
+    {3896, 152, O_BLOCK, 0},
+    {3896, 161, O_PAD_Y, 0},
+    {3912, 8, O_BLOCK, 0},
+    {3912, 104, O_BLOCK, 1},
+    {3912, 120, O_BLOCK, 1},
+    {3912, 136, O_BLOCK, 1},
+    {3912, 152, O_BLOCK, 1},
+    {3912, 161, O_PAD_Y, 0},
+    {3921, 104, O_PAD_Y, 1},
+    {3921, 120, O_PAD_Y, 1},
+    {3921, 136, O_PAD_Y, 1},
+    {3921, 152, O_PAD_Y, 1},
+    {3928, 8, O_BLOCK, 0},
+    {3928, 88, O_BLOCK, 0},
+    {3944, 8, O_BLOCK, 0},
+    {3944, 88, O_BLOCK, 0},
+    {3944, 184, O_ORB_Y, 0},
+    {3960, 8, O_BLOCK, 0},
+    {3960, 88, O_BLOCK, 0},
+    {3976, 8, O_BLOCK, 0},
+    {3976, 88, O_BLOCK, 0},
+    {3992, 8, O_BLOCK, 0},
+    {3992, 88, O_BLOCK, 0},
+    {4008, 8, O_BLOCK, 0},
+    {4008, 88, O_BLOCK, 0},
+    {4008, 184, O_P_SHIP, 0},
+    {4024, 8, O_BLOCK, 0},
+    {4024, 88, O_BLOCK, 0},
+    {4040, 8, O_BLOCK, 0},
+    {4040, 88, O_BLOCK, 0},
+    {4040, 264, O_BLOCK, 3},
+    {4040, 280, O_BLOCK, 3},
+    {4040, 296, O_BLOCK, 3},
+    {4040, 312, O_BLOCK, 3},
+    {4040, 328, O_BLOCK, 3},
+    {4040, 344, O_BLOCK, 3},
+    {4040, 360, O_BLOCK, 3},
+    {4040, 376, O_BLOCK, 3},
+    {4040, 392, O_BLOCK, 3},
+    {4040, 408, O_BLOCK, 3},
+    {4040, 424, O_BLOCK, 3},
+    {4040, 440, O_BLOCK, 3},
+    {4040, 456, O_BLOCK, 3},
+    {4040, 472, O_BLOCK, 3},
+    {4040, 488, O_BLOCK, 3},
+    {4056, 8, O_BLOCK, 0},
+    {4056, 88, O_BLOCK, 0},
+    {4056, 264, O_BLOCK, 2},
+    {4056, 408, O_BLOCK, 0},
+    {4072, 8, O_BLOCK, 0},
+    {4072, 88, O_BLOCK, 0},
+    {4072, 264, O_BLOCK, 2},
+    {4072, 408, O_BLOCK, 0},
+    {4088, 8, O_BLOCK, 0},
+    {4088, 88, O_BLOCK, 0},
+    {4088, 264, O_BLOCK, 2},
+    {4088, 408, O_BLOCK, 0},
+    {4104, 8, O_BLOCK, 0},
+    {4104, 88, O_BLOCK, 0},
+    {4104, 264, O_BLOCK, 2},
+    {4104, 408, O_BLOCK, 0},
+    {4120, 8, O_BLOCK, 0},
+    {4120, 88, O_BLOCK, 0},
+    {4120, 264, O_BLOCK, 2},
+    {4120, 408, O_BLOCK, 0},
+    {4136, 8, O_BLOCK, 0},
+    {4136, 88, O_BLOCK, 0},
+    {4136, 264, O_BLOCK, 2},
+    {4136, 408, O_BLOCK, 0},
+    {4152, 8, O_BLOCK, 0},
+    {4152, 88, O_BLOCK, 0},
+    {4152, 264, O_BLOCK, 2},
+    {4152, 408, O_BLOCK, 0},
+    {4168, 8, O_BLOCK, 0},
+    {4168, 88, O_BLOCK, 0},
+    {4168, 264, O_BLOCK, 2},
+    {4168, 408, O_BLOCK, 0},
+    {4184, 8, O_BLOCK, 0},
+    {4184, 88, O_BLOCK, 0},
+    {4184, 264, O_BLOCK, 2},
+    {4184, 408, O_BLOCK, 0},
+    {4200, 8, O_BLOCK, 0},
+    {4200, 88, O_BLOCK, 0},
+    {4200, 264, O_BLOCK, 2},
+    {4200, 408, O_BLOCK, 0},
+    {4216, 8, O_BLOCK, 0},
+    {4216, 88, O_BLOCK, 0},
+    {4216, 264, O_BLOCK, 2},
+    {4216, 408, O_BLOCK, 0},
+    {4232, 8, O_BLOCK, 0},
+    {4232, 88, O_BLOCK, 0},
+    {4232, 264, O_BLOCK, 2},
+    {4232, 408, O_BLOCK, 0},
+    {4248, 8, O_BLOCK, 0},
+    {4248, 88, O_BLOCK, 0},
+    {4248, 264, O_BLOCK, 2},
+    {4248, 408, O_BLOCK, 0},
+    {4264, 8, O_BLOCK, 0},
+    {4264, 88, O_BLOCK, 0},
+    {4264, 264, O_BLOCK, 2},
+    {4264, 408, O_BLOCK, 0},
+    {4280, 8, O_BLOCK, 0},
+    {4280, 88, O_BLOCK, 0},
+    {4280, 264, O_BLOCK, 2},
+    {4280, 408, O_BLOCK, 0},
+    {4296, 8, O_BLOCK, 0},
+    {4296, 104, O_BLOCK, 0},
+    {4296, 120, O_BLOCK, 0},
+    {4296, 136, O_BLOCK, 0},
+    {4296, 152, O_SPIKE, 0},
+    {4296, 184, O_P_FLIP, 0},
+    {4296, 216, O_SPIKE, 2},
+    {4296, 232, O_BLOCK, 0},
+    {4296, 248, O_BLOCK, 0},
+    {4296, 408, O_BLOCK, 0},
+    {4312, 8, O_BLOCK, 0},
+    {4312, 88, O_BLOCK, 0},
+    {4312, 264, O_BLOCK, 2},
+    {4312, 408, O_BLOCK, 0},
+    {4328, 8, O_BLOCK, 0},
+    {4328, 88, O_BLOCK, 0},
+    {4328, 264, O_BLOCK, 2},
+    {4328, 408, O_BLOCK, 0},
+    {4344, 8, O_BLOCK, 0},
+    {4344, 88, O_BLOCK, 0},
+    {4344, 264, O_BLOCK, 2},
+    {4344, 408, O_BLOCK, 0},
+    {4360, 8, O_BLOCK, 0},
+    {4360, 88, O_BLOCK, 0},
+    {4360, 264, O_BLOCK, 2},
+    {4360, 408, O_BLOCK, 0},
+    {4376, 8, O_BLOCK, 0},
+    {4376, 88, O_BLOCK, 0},
+    {4376, 264, O_BLOCK, 2},
+    {4376, 408, O_BLOCK, 0},
+    {4392, 8, O_BLOCK, 0},
+    {4392, 88, O_BLOCK, 0},
+    {4392, 264, O_BLOCK, 2},
+    {4392, 408, O_BLOCK, 0},
+    {4408, 8, O_BLOCK, 0},
+    {4408, 88, O_BLOCK, 0},
+    {4408, 264, O_BLOCK, 2},
+    {4408, 408, O_BLOCK, 0},
+    {4424, 8, O_BLOCK, 0},
+    {4424, 88, O_BLOCK, 0},
+    {4424, 264, O_BLOCK, 2},
+    {4424, 408, O_BLOCK, 0},
+    {4440, 8, O_BLOCK, 0},
+    {4440, 88, O_BLOCK, 0},
+    {4440, 264, O_BLOCK, 2},
+    {4440, 408, O_BLOCK, 0},
+    {4456, 8, O_BLOCK, 0},
+    {4456, 24, O_BLOCK, 0},
+    {4456, 40, O_BLOCK, 0},
+    {4456, 56, O_BLOCK, 0},
+    {4456, 72, O_BLOCK, 0},
+    {4456, 88, O_BLOCK, 0},
+    {4456, 264, O_BLOCK, 2},
+    {4456, 280, O_BLOCK, 0},
+    {4456, 296, O_BLOCK, 0},
+    {4456, 312, O_BLOCK, 0},
+    {4456, 328, O_BLOCK, 0},
+    {4456, 344, O_BLOCK, 0},
+    {4456, 360, O_BLOCK, 0},
+    {4456, 376, O_BLOCK, 0},
+    {4456, 392, O_BLOCK, 0},
+    {4456, 408, O_BLOCK, 0},
+    {4552, 104, O_BLOCK, 2},
+    {4552, 120, O_BLOCK, 2},
+    {4552, 136, O_BLOCK, 2},
+    {4552, 152, O_BLOCK, 2},
+    {4552, 168, O_SPIKE, 0},
+    {4552, 200, O_P_NORMAL, 0},
+    {4552, 232, O_SPIKE, 2},
+    {4552, 248, O_BLOCK, 2},
+    {4616, 24, O_BLOCK, 0},
+    {4792, 104, O_BLOCK, 2},
+    {4792, 120, O_BLOCK, 2},
+    {4792, 136, O_SPIKE, 0},
+    {4792, 168, O_P_FLIP, 0},
+    {4792, 200, O_SPIKE, 2},
+    {4792, 216, O_BLOCK, 2},
+    {4792, 232, O_BLOCK, 2},
+    {4792, 248, O_BLOCK, 2},
+    {4920, 8, O_BLOCK, 0},
+    {5016, 136, O_P_NORMAL, 0},
+    {5016, 232, O_P_NORMAL, 0},
+    {5168, 240, O_COIN, 1},
+    {5272, 104, O_BLOCK, 0},
+    {5272, 120, O_BLOCK, 0},
+    {5272, 136, O_BLOCK, 0},
+    {5272, 152, O_SPIKE, 0},
+    {5272, 184, O_P_FLIP, 0},
+    {5272, 216, O_SPIKE, 2},
+    {5272, 232, O_BLOCK, 0},
+    {5272, 248, O_BLOCK, 0},
+    {5288, 99, O_SSPIKE, 0},
+    {5288, 253, O_SSPIKE, 2},
+    {5304, 99, O_SSPIKE, 0},
+    {5304, 253, O_SSPIKE, 2},
+    {5320, 99, O_SSPIKE, 0},
+    {5320, 253, O_SSPIKE, 2},
+    {5336, 99, O_SSPIKE, 0},
+    {5336, 253, O_SSPIKE, 2},
+    {5352, 99, O_SSPIKE, 0},
+    {5352, 200, O_SPIKE, 3},
+    {5352, 216, O_SPIKE, 3},
+    {5352, 253, O_SSPIKE, 2},
+    {5368, 99, O_SSPIKE, 0},
+    {5368, 184, O_SPIKE, 2},
+    {5368, 200, O_BLOCK, 3},
+    {5368, 216, O_BLOCK, 0},
+    {5368, 232, O_SPIKE, 0},
+    {5368, 253, O_SSPIKE, 2},
+    {5384, 99, O_SSPIKE, 0},
+    {5384, 184, O_SPIKE, 2},
+    {5384, 200, O_BLOCK, 2},
+    {5384, 216, O_BLOCK, 1},
+    {5384, 232, O_SPIKE, 0},
+    {5384, 253, O_SSPIKE, 2},
+    {5400, 99, O_SSPIKE, 0},
+    {5400, 200, O_SPIKE, 1},
+    {5400, 216, O_SPIKE, 1},
+    {5400, 253, O_SSPIKE, 2},
+    {5416, 99, O_SSPIKE, 0},
+    {5416, 253, O_SSPIKE, 2},
+    {5432, 99, O_SSPIKE, 0},
+    {5432, 253, O_SSPIKE, 2},
+    {5448, 99, O_SSPIKE, 0},
+    {5448, 136, O_SPIKE, 3},
+    {5448, 152, O_SPIKE, 3},
+    {5448, 253, O_SSPIKE, 2},
+    {5464, 99, O_SSPIKE, 0},
+    {5464, 120, O_SPIKE, 2},
+    {5464, 136, O_BLOCK, 3},
+    {5464, 152, O_BLOCK, 0},
+    {5464, 168, O_SPIKE, 0},
+    {5464, 253, O_SSPIKE, 2},
+    {5480, 99, O_SSPIKE, 0},
+    {5480, 120, O_SPIKE, 2},
+    {5480, 136, O_BLOCK, 2},
+    {5480, 152, O_BLOCK, 1},
+    {5480, 163, O_SSPIKE, 0},
+    {5480, 253, O_SSPIKE, 2},
+    {5496, 99, O_SSPIKE, 0},
+    {5496, 136, O_SPIKE, 1},
+    {5496, 152, O_SPIKE, 1},
+    {5496, 216, O_SPIKE, 3},
+    {5496, 232, O_SPIKE, 3},
+    {5496, 253, O_SSPIKE, 2},
+    {5512, 99, O_SSPIKE, 0},
+    {5512, 205, O_SSPIKE, 2},
+    {5512, 216, O_BLOCK, 3},
+    {5512, 232, O_BLOCK, 0},
+    {5512, 243, O_SSPIKE, 0},
+    {5512, 253, O_SSPIKE, 2},
+    {5528, 99, O_SSPIKE, 0},
+    {5528, 200, O_SPIKE, 2},
+    {5528, 216, O_BLOCK, 2},
+    {5528, 232, O_BLOCK, 1},
+    {5528, 243, O_SSPIKE, 0},
+    {5528, 253, O_SSPIKE, 2},
+    {5544, 99, O_SSPIKE, 0},
+    {5544, 216, O_SPIKE, 1},
+    {5544, 232, O_SPIKE, 1},
+    {5544, 253, O_SSPIKE, 2},
+    {5560, 104, O_SPIKE, 0},
+    {5560, 136, O_P_NORMAL, 0},
+    {5560, 168, O_SPIKE, 2},
+    {5560, 184, O_BLOCK, 0},
+    {5560, 200, O_BLOCK, 0},
+    {5560, 216, O_BLOCK, 0},
+    {5560, 232, O_BLOCK, 0},
+    {5560, 248, O_BLOCK, 0},
+    {5576, 99, O_SSPIKE, 0},
+    {5576, 253, O_SSPIKE, 2},
+    {5592, 99, O_SSPIKE, 0},
+    {5592, 253, O_SSPIKE, 2},
+    {5608, 99, O_SSPIKE, 0},
+    {5608, 253, O_SSPIKE, 2},
+    {5624, 99, O_SSPIKE, 0},
+    {5624, 136, O_SPIKE, 3},
+    {5624, 253, O_SSPIKE, 2},
+    {5640, 99, O_SSPIKE, 0},
+    {5640, 120, O_SPIKE, 2},
+    {5640, 136, O_BLOCK, 0},
+    {5640, 152, O_SPIKE, 0},
+    {5640, 253, O_SSPIKE, 2},
+    {5656, 8, O_BLOCK, 0},
+    {5656, 24, O_BLOCK, 0},
+    {5656, 40, O_BLOCK, 0},
+    {5656, 56, O_BLOCK, 0},
+    {5656, 72, O_BLOCK, 0},
+    {5656, 88, O_BLOCK, 0},
+    {5656, 99, O_SSPIKE, 0},
+    {5656, 136, O_SPIKE, 1},
+    {5656, 253, O_SSPIKE, 2},
+    {5656, 264, O_BLOCK, 2},
+    {5656, 280, O_BLOCK, 0},
+    {5656, 296, O_BLOCK, 0},
+    {5656, 312, O_BLOCK, 0},
+    {5656, 328, O_BLOCK, 0},
+    {5656, 344, O_BLOCK, 0},
+    {5656, 360, O_BLOCK, 0},
+    {5656, 376, O_BLOCK, 0},
+    {5656, 392, O_BLOCK, 0},
+    {5672, 8, O_BLOCK, 0},
+    {5672, 88, O_BLOCK, 0},
+    {5672, 99, O_SSPIKE, 0},
+    {5672, 200, O_SPIKE, 3},
+    {5672, 253, O_SSPIKE, 2},
+    {5672, 264, O_BLOCK, 2},
+    {5672, 392, O_BLOCK, 0},
+    {5688, 8, O_BLOCK, 0},
+    {5688, 88, O_BLOCK, 0},
+    {5688, 99, O_SSPIKE, 0},
+    {5688, 184, O_SPIKE, 2},
+    {5688, 200, O_BLOCK, 0},
+    {5688, 216, O_SPIKE, 0},
+    {5688, 253, O_SSPIKE, 2},
+    {5688, 264, O_BLOCK, 2},
+    {5688, 392, O_BLOCK, 0},
+    {5704, 8, O_BLOCK, 0},
+    {5704, 88, O_BLOCK, 0},
+    {5704, 99, O_SSPIKE, 0},
+    {5704, 200, O_SPIKE, 1},
+    {5704, 253, O_SSPIKE, 2},
+    {5704, 264, O_BLOCK, 2},
+    {5704, 392, O_BLOCK, 0},
+    {5720, 8, O_BLOCK, 0},
+    {5720, 88, O_BLOCK, 0},
+    {5720, 99, O_SSPIKE, 0},
+    {5720, 253, O_SSPIKE, 2},
+    {5720, 264, O_BLOCK, 2},
+    {5720, 392, O_BLOCK, 0},
+    {5736, 8, O_BLOCK, 0},
+    {5736, 88, O_BLOCK, 0},
+    {5736, 99, O_SSPIKE, 0},
+    {5736, 253, O_SSPIKE, 2},
+    {5736, 264, O_BLOCK, 2},
+    {5736, 392, O_BLOCK, 0},
+    {5752, 8, O_BLOCK, 0},
+    {5752, 88, O_BLOCK, 0},
+    {5752, 99, O_SSPIKE, 0},
+    {5752, 136, O_SPIKE, 3},
+    {5752, 216, O_SPIKE, 3},
+    {5752, 253, O_SSPIKE, 2},
+    {5752, 264, O_BLOCK, 2},
+    {5752, 392, O_BLOCK, 0},
+    {5768, 8, O_BLOCK, 0},
+    {5768, 88, O_BLOCK, 0},
+    {5768, 99, O_SSPIKE, 0},
+    {5768, 120, O_SPIKE, 2},
+    {5768, 136, O_BLOCK, 0},
+    {5768, 152, O_SPIKE, 0},
+    {5768, 200, O_SPIKE, 2},
+    {5768, 216, O_BLOCK, 0},
+    {5768, 232, O_SPIKE, 0},
+    {5768, 253, O_SSPIKE, 2},
+    {5768, 264, O_BLOCK, 2},
+    {5768, 392, O_BLOCK, 0},
+    {5784, 8, O_BLOCK, 0},
+    {5784, 88, O_BLOCK, 0},
+    {5784, 99, O_SSPIKE, 0},
+    {5784, 136, O_SPIKE, 1},
+    {5784, 216, O_SPIKE, 1},
+    {5784, 253, O_SSPIKE, 2},
+    {5784, 264, O_BLOCK, 2},
+    {5784, 392, O_BLOCK, 0},
+    {5800, 8, O_BLOCK, 0},
+    {5800, 24, O_BLOCK, 0},
+    {5800, 56, O_BLOCK, 0},
+    {5800, 88, O_BLOCK, 0},
+    {5800, 99, O_SSPIKE, 0},
+    {5800, 253, O_SSPIKE, 2},
+    {5800, 264, O_BLOCK, 2},
+    {5800, 280, O_BLOCK, 0},
+    {5800, 312, O_BLOCK, 0},
+    {5800, 344, O_BLOCK, 0},
+    {5800, 376, O_BLOCK, 0},
+    {5800, 392, O_BLOCK, 0},
+    {5816, 8, O_BLOCK, 0},
+    {5816, 40, O_BLOCK, 0},
+    {5816, 72, O_BLOCK, 0},
+    {5816, 104, O_BLOCK, 0},
+    {5816, 136, O_BLOCK, 0},
+    {5816, 144, O_SPIKE, 0},
+    {5816, 176, O_P_CUBE, 0},
+    {5816, 176, O_P_MINI, 0},
+    {5816, 208, O_SPIKE, 2},
+    {5816, 232, O_BLOCK, 0},
+    {5816, 264, O_BLOCK, 0},
+    {5816, 296, O_BLOCK, 0},
+    {5816, 328, O_BLOCK, 0},
+    {5816, 360, O_BLOCK, 0},
+    {5816, 392, O_BLOCK, 0},
+    {5832, 115, O_SSPIKE, 0},
+    {5848, 24, O_BLOCK, 0},
+    {5848, 40, O_BLOCK, 0},
+    {5848, 56, O_BLOCK, 0},
+    {5848, 72, O_BLOCK, 0},
+    {5848, 88, O_BLOCK, 0},
+    {5848, 104, O_BLOCK, 0},
+    {5880, 8, O_BLOCK, 3},
+    {5880, 24, O_BLOCK, 3},
+    {5880, 40, O_BLOCK, 3},
+    {5880, 56, O_BLOCK, 3},
+    {5880, 72, O_BLOCK, 3},
+    {5880, 88, O_BLOCK, 3},
+    {5880, 104, O_BLOCK, 0},
+    {5880, 113, O_PAD_Y, 0},
+    {5896, 8, O_BLOCK, 1},
+    {5896, 24, O_BLOCK, 1},
+    {5896, 40, O_BLOCK, 1},
+    {5896, 56, O_BLOCK, 1},
+    {5896, 72, O_BLOCK, 1},
+    {5896, 88, O_BLOCK, 1},
+    {5896, 104, O_BLOCK, 0},
+    {5896, 113, O_PAD_Y, 0},
+    {5928, 152, O_ORB_Y, 0},
+    {5992, 296, O_BLOCK, 0},
+    {6008, 8, O_BLOCK, 0},
+    {6008, 24, O_BLOCK, 0},
+    {6008, 40, O_BLOCK, 0},
+    {6008, 56, O_BLOCK, 0},
+    {6008, 72, O_BLOCK, 0},
+    {6008, 88, O_BLOCK, 0},
+    {6008, 97, O_PAD_P, 0},
+    {6008, 136, O_P_BIG, 0},
+    {6008, 136, O_P_UFO, 0},
+    {6008, 175, O_PAD_P, 2},
+    {6008, 184, O_BLOCK, 0},
+    {6008, 200, O_BLOCK, 0},
+    {6008, 216, O_BLOCK, 0},
+    {6008, 232, O_BLOCK, 0},
+    {6008, 248, O_BLOCK, 0},
+    {6008, 264, O_BLOCK, 0},
+    {6008, 280, O_BLOCK, 0},
+    {6024, 8, O_BLOCK, 0},
+    {6024, 40, O_BLOCK, 0},
+    {6024, 51, O_SSPIKE, 0},
+    {6024, 205, O_SSPIKE, 2},
+    {6024, 216, O_BLOCK, 2},
+    {6024, 280, O_BLOCK, 0},
+    {6040, 8, O_BLOCK, 0},
+    {6040, 40, O_BLOCK, 0},
+    {6040, 51, O_SSPIKE, 0},
+    {6040, 205, O_SSPIKE, 2},
+    {6040, 216, O_BLOCK, 2},
+    {6040, 280, O_BLOCK, 0},
+    {6056, 8, O_BLOCK, 0},
+    {6056, 40, O_BLOCK, 0},
+    {6056, 51, O_SSPIKE, 0},
+    {6056, 205, O_SSPIKE, 2},
+    {6056, 216, O_BLOCK, 2},
+    {6056, 280, O_BLOCK, 0},
+    {6072, 8, O_BLOCK, 0},
+    {6072, 40, O_BLOCK, 0},
+    {6072, 51, O_SSPIKE, 0},
+    {6072, 205, O_SSPIKE, 2},
+    {6072, 216, O_BLOCK, 2},
+    {6072, 280, O_BLOCK, 0},
+    {6088, 8, O_BLOCK, 0},
+    {6088, 40, O_BLOCK, 0},
+    {6088, 51, O_SSPIKE, 0},
+    {6088, 205, O_SSPIKE, 2},
+    {6088, 216, O_BLOCK, 2},
+    {6088, 296, O_BLOCK, 0},
+    {6104, 8, O_BLOCK, 0},
+    {6104, 40, O_BLOCK, 0},
+    {6104, 51, O_SSPIKE, 0},
+    {6104, 77, O_SSPIKE, 2},
+    {6104, 88, O_BLOCK, 3},
+    {6104, 99, O_SSPIKE, 0},
+    {6104, 157, O_SSPIKE, 2},
+    {6104, 168, O_BLOCK, 3},
+    {6104, 184, O_BLOCK, 3},
+    {6104, 200, O_BLOCK, 0},
+    {6104, 280, O_BLOCK, 0},
+    {6120, 8, O_BLOCK, 0},
+    {6120, 40, O_BLOCK, 0},
+    {6120, 51, O_SSPIKE, 0},
+    {6120, 77, O_SSPIKE, 2},
+    {6120, 88, O_BLOCK, 1},
+    {6120, 99, O_SSPIKE, 0},
+    {6120, 157, O_SSPIKE, 2},
+    {6120, 168, O_BLOCK, 2},
+    {6120, 184, O_ORB_R, 0},
+    {6120, 280, O_BLOCK, 0},
+    {6136, 8, O_BLOCK, 0},
+    {6136, 40, O_BLOCK, 0},
+    {6136, 51, O_SSPIKE, 0},
+    {6136, 77, O_SSPIKE, 2},
+    {6136, 88, O_BLOCK, 1},
+    {6136, 99, O_SSPIKE, 0},
+    {6136, 157, O_SSPIKE, 2},
+    {6136, 168, O_BLOCK, 2},
+    {6136, 184, O_BLOCK, 1},
+    {6136, 200, O_BLOCK, 1},
+    {6136, 280, O_BLOCK, 0},
+    {6152, 8, O_BLOCK, 0},
+    {6152, 40, O_BLOCK, 0},
+    {6152, 51, O_SSPIKE, 0},
+    {6152, 205, O_SSPIKE, 2},
+    {6152, 216, O_BLOCK, 2},
+    {6152, 280, O_BLOCK, 0},
+    {6168, 8, O_BLOCK, 0},
+    {6168, 40, O_BLOCK, 0},
+    {6168, 51, O_SSPIKE, 0},
+    {6168, 205, O_SSPIKE, 2},
+    {6168, 216, O_BLOCK, 2},
+    {6168, 296, O_BLOCK, 0},
+    {6184, 8, O_BLOCK, 0},
+    {6184, 40, O_BLOCK, 0},
+    {6184, 51, O_SSPIKE, 0},
+    {6184, 205, O_SSPIKE, 2},
+    {6184, 216, O_BLOCK, 2},
+    {6184, 280, O_BLOCK, 0},
+    {6200, 8, O_BLOCK, 0},
+    {6200, 40, O_BLOCK, 0},
+    {6200, 51, O_SSPIKE, 0},
+    {6200, 205, O_SSPIKE, 2},
+    {6200, 216, O_BLOCK, 2},
+    {6200, 280, O_BLOCK, 0},
+    {6216, 8, O_BLOCK, 0},
+    {6216, 40, O_BLOCK, 0},
+    {6216, 51, O_SSPIKE, 0},
+    {6216, 205, O_SSPIKE, 2},
+    {6216, 216, O_BLOCK, 2},
+    {6216, 280, O_BLOCK, 0},
+    {6232, 8, O_BLOCK, 0},
+    {6232, 40, O_BLOCK, 0},
+    {6232, 51, O_SSPIKE, 0},
+    {6232, 72, O_BLOCK, 2},
+    {6232, 88, O_BLOCK, 3},
+    {6232, 104, O_BLOCK, 3},
+    {6232, 114, O_SSPIKE, 0},
+    {6232, 172, O_SSPIKE, 2},
+    {6232, 184, O_BLOCK, 3},
+    {6232, 194, O_SSPIKE, 0},
+    {6232, 205, O_SSPIKE, 2},
+    {6232, 216, O_BLOCK, 2},
+    {6232, 280, O_BLOCK, 0},
+    {6248, 8, O_BLOCK, 0},
+    {6248, 40, O_BLOCK, 0},
+    {6248, 51, O_SSPIKE, 0},
+    {6248, 72, O_BLOCK, 2},
+    {6248, 87, O_ORB_R, 0},
+    {6248, 104, O_BLOCK, 0},
+    {6248, 114, O_SSPIKE, 0},
+    {6248, 172, O_SSPIKE, 2},
+    {6248, 184, O_BLOCK, 1},
+    {6248, 194, O_SSPIKE, 0},
+    {6248, 205, O_SSPIKE, 2},
+    {6248, 216, O_BLOCK, 2},
+    {6248, 296, O_BLOCK, 0},
+    {6264, 8, O_BLOCK, 0},
+    {6264, 40, O_BLOCK, 0},
+    {6264, 51, O_SSPIKE, 0},
+    {6264, 72, O_BLOCK, 1},
+    {6264, 88, O_BLOCK, 1},
+    {6264, 104, O_BLOCK, 0},
+    {6264, 114, O_SSPIKE, 0},
+    {6264, 172, O_SSPIKE, 2},
+    {6264, 184, O_BLOCK, 1},
+    {6264, 194, O_SSPIKE, 0},
+    {6264, 205, O_SSPIKE, 2},
+    {6264, 216, O_BLOCK, 2},
+    {6264, 280, O_BLOCK, 0},
+    {6280, 8, O_BLOCK, 0},
+    {6280, 40, O_BLOCK, 0},
+    {6280, 51, O_SSPIKE, 0},
+    {6280, 144, O_P_MINI, 0},
+    {6280, 205, O_SSPIKE, 2},
+    {6280, 216, O_BLOCK, 2},
+    {6280, 280, O_BLOCK, 0},
+    {6296, 8, O_BLOCK, 0},
+    {6296, 40, O_BLOCK, 0},
+    {6296, 51, O_SSPIKE, 0},
+    {6296, 205, O_SSPIKE, 2},
+    {6296, 216, O_BLOCK, 2},
+    {6296, 280, O_BLOCK, 0},
+    {6312, 8, O_BLOCK, 0},
+    {6312, 40, O_BLOCK, 0},
+    {6312, 51, O_SSPIKE, 0},
+    {6312, 205, O_SSPIKE, 2},
+    {6312, 216, O_BLOCK, 2},
+    {6312, 280, O_BLOCK, 0},
+    {6328, 8, O_BLOCK, 0},
+    {6328, 40, O_BLOCK, 0},
+    {6328, 51, O_SSPIKE, 0},
+    {6328, 205, O_SSPIKE, 2},
+    {6328, 216, O_BLOCK, 2},
+    {6328, 264, O_BLOCK, 0},
+    {6328, 280, O_BLOCK, 0},
+    {6328, 296, O_BLOCK, 0},
+    {6344, 8, O_BLOCK, 0},
+    {6344, 24, O_BLOCK, 0},
+    {6344, 40, O_BLOCK, 0},
+    {6344, 56, O_BLOCK, 0},
+    {6344, 72, O_BLOCK, 0},
+    {6344, 88, O_BLOCK, 0},
+    {6344, 99, O_SSPIKE, 0},
+    {6344, 157, O_SSPIKE, 2},
+    {6344, 168, O_BLOCK, 0},
+    {6344, 184, O_BLOCK, 0},
+    {6344, 200, O_BLOCK, 0},
+    {6344, 216, O_BLOCK, 0},
+    {6344, 232, O_BLOCK, 0},
+    {6344, 248, O_BLOCK, 0},
+    {6360, 51, O_SSPIKE, 0},
+    {6360, 205, O_SSPIKE, 2},
+    {6376, 51, O_SSPIKE, 0},
+    {6376, 205, O_SSPIKE, 2},
+    {6392, 51, O_SSPIKE, 0},
+    {6392, 205, O_SSPIKE, 2},
+    {6397, 168, O_SSPIKE, 3},
+    {6408, 51, O_SSPIKE, 0},
+    {6408, 157, O_SSPIKE, 2},
+    {6408, 168, O_BLOCK, 0},
+    {6408, 179, O_SSPIKE, 0},
+    {6408, 205, O_SSPIKE, 2},
+    {6413, 72, O_SSPIKE, 3},
+    {6419, 168, O_SSPIKE, 1},
+    {6424, 51, O_SSPIKE, 0},
+    {6424, 61, O_SSPIKE, 2},
+    {6424, 72, O_BLOCK, 0},
+    {6424, 83, O_SSPIKE, 0},
+    {6424, 205, O_SSPIKE, 2},
+    {6435, 72, O_SSPIKE, 1},
+    {6440, 51, O_SSPIKE, 0},
+    {6440, 205, O_SSPIKE, 2},
+    {6456, 51, O_SSPIKE, 0},
+    {6456, 205, O_SSPIKE, 2},
+    {6472, 51, O_SSPIKE, 0},
+    {6472, 205, O_SSPIKE, 2},
+    {6477, 104, O_SSPIKE, 3},
+    {6488, 51, O_SSPIKE, 0},
+    {6488, 93, O_SSPIKE, 2},
+    {6488, 104, O_BLOCK, 0},
+    {6488, 115, O_SSPIKE, 0},
+    {6488, 205, O_SSPIKE, 2},
+    {6493, 184, O_SSPIKE, 3},
+    {6499, 104, O_SSPIKE, 1},
+    {6504, 51, O_SSPIKE, 0},
+    {6504, 173, O_SSPIKE, 2},
+    {6504, 184, O_BLOCK, 0},
+    {6504, 195, O_SSPIKE, 0},
+    {6504, 205, O_SSPIKE, 2},
+    {6515, 184, O_SSPIKE, 1},
+    {6520, 51, O_SSPIKE, 0},
+    {6520, 205, O_SSPIKE, 2},
+    {6536, 51, O_SSPIKE, 0},
+    {6536, 205, O_SSPIKE, 2},
+    {6552, 8, O_BLOCK, 0},
+    {6552, 24, O_BLOCK, 0},
+    {6552, 40, O_BLOCK, 0},
+    {6552, 56, O_BLOCK, 0},
+    {6552, 72, O_BLOCK, 0},
+    {6552, 88, O_BLOCK, 0},
+    {6552, 104, O_SPIKE, 0},
+    {6552, 136, O_P_BIG, 0},
+    {6552, 168, O_SPIKE, 2},
+    {6552, 184, O_BLOCK, 0},
+    {6552, 200, O_BLOCK, 0},
+    {6568, 8, O_BLOCK, 0},
+    {6568, 40, O_BLOCK, 0},
+    {6568, 216, O_BLOCK, 2},
+    {6568, 232, O_BLOCK, 0},
+    {6568, 248, O_BLOCK, 0},
+    {6568, 264, O_BLOCK, 0},
+    {6568, 280, O_BLOCK, 0},
+    {6568, 296, O_BLOCK, 0},
+    {6568, 312, O_BLOCK, 0},
+    {6584, 8, O_BLOCK, 0},
+    {6584, 40, O_BLOCK, 0},
+    {6584, 216, O_BLOCK, 2},
+    {6584, 312, O_BLOCK, 0},
+    {6600, 8, O_BLOCK, 0},
+    {6600, 40, O_BLOCK, 0},
+    {6600, 216, O_BLOCK, 2},
+    {6600, 312, O_BLOCK, 0},
+    {6616, 8, O_BLOCK, 0},
+    {6616, 40, O_BLOCK, 0},
+    {6616, 216, O_BLOCK, 2},
+    {6616, 312, O_BLOCK, 0},
+    {6632, 8, O_BLOCK, 0},
+    {6632, 40, O_BLOCK, 0},
+    {6632, 216, O_BLOCK, 2},
+    {6632, 312, O_BLOCK, 0},
+    {6648, 8, O_BLOCK, 0},
+    {6648, 40, O_BLOCK, 0},
+    {6648, 216, O_BLOCK, 2},
+    {6648, 312, O_BLOCK, 0},
+    {6664, 8, O_BLOCK, 0},
+    {6664, 40, O_BLOCK, 0},
+    {6664, 216, O_BLOCK, 2},
+    {6664, 312, O_BLOCK, 0},
+    {6680, 8, O_BLOCK, 0},
+    {6680, 40, O_BLOCK, 0},
+    {6680, 136, O_P_FLIP, 0},
+    {6680, 216, O_BLOCK, 2},
+    {6680, 312, O_BLOCK, 0},
+    {6696, 8, O_BLOCK, 0},
+    {6696, 40, O_BLOCK, 0},
+    {6696, 216, O_BLOCK, 2},
+    {6696, 312, O_BLOCK, 0},
+    {6712, 8, O_BLOCK, 0},
+    {6712, 40, O_BLOCK, 0},
+    {6712, 216, O_BLOCK, 2},
+    {6712, 312, O_BLOCK, 0},
+    {6728, 8, O_BLOCK, 0},
+    {6728, 40, O_BLOCK, 0},
+    {6728, 216, O_BLOCK, 2},
+    {6728, 312, O_BLOCK, 0},
+    {6744, 8, O_BLOCK, 0},
+    {6744, 40, O_BLOCK, 0},
+    {6744, 216, O_BLOCK, 2},
+    {6744, 312, O_BLOCK, 0},
+    {6760, 8, O_BLOCK, 0},
+    {6760, 40, O_BLOCK, 0},
+    {6760, 216, O_BLOCK, 2},
+    {6760, 312, O_BLOCK, 0},
+    {6776, 8, O_BLOCK, 0},
+    {6776, 40, O_BLOCK, 0},
+    {6776, 216, O_BLOCK, 2},
+    {6776, 312, O_BLOCK, 0},
+    {6792, 8, O_BLOCK, 0},
+    {6792, 40, O_BLOCK, 0},
+    {6792, 216, O_BLOCK, 2},
+    {6792, 312, O_BLOCK, 0},
+    {6808, 8, O_BLOCK, 0},
+    {6808, 24, O_BLOCK, 0},
+    {6808, 40, O_BLOCK, 0},
+    {6808, 56, O_BLOCK, 0},
+    {6808, 72, O_BLOCK, 0},
+    {6808, 88, O_SPIKE, 0},
+    {6808, 120, O_P_CUBE, 0},
+    {6808, 120, O_P_MINI, 0},
+    {6808, 152, O_SPIKE, 2},
+    {6808, 168, O_BLOCK, 0},
+    {6808, 184, O_BLOCK, 0},
+    {6808, 200, O_BLOCK, 0},
+    {6808, 216, O_BLOCK, 1},
+    {6808, 232, O_BLOCK, 1},
+    {6808, 248, O_BLOCK, 1},
+    {6808, 264, O_BLOCK, 1},
+    {6808, 280, O_BLOCK, 0},
+    {6808, 296, O_BLOCK, 1},
+    {6808, 312, O_BLOCK, 1},
+    {6808, 328, O_BLOCK, 1},
+    {6808, 344, O_BLOCK, 1},
+    {6808, 360, O_BLOCK, 1},
+    {6856, 216, O_P_NORMAL, 0},
+    {6936, 136, O_ORB_Y, 0},
+    {6968, 8, O_BLOCK, 3},
+    {6968, 24, O_BLOCK, 3},
+    {6968, 40, O_BLOCK, 3},
+    {6968, 56, O_BLOCK, 3},
+    {6968, 72, O_BLOCK, 3},
+    {6968, 88, O_BLOCK, 3},
+    {6968, 104, O_BLOCK, 0},
+    {6984, 8, O_BLOCK, 0},
+    {6984, 104, O_BLOCK, 0},
+    {7000, 8, O_BLOCK, 0},
+    {7000, 104, O_BLOCK, 0},
+    {7016, 8, O_BLOCK, 0},
+    {7016, 104, O_BLOCK, 0},
+    {7032, 8, O_BLOCK, 0},
+    {7032, 104, O_BLOCK, 0},
+    {7048, 8, O_BLOCK, 0},
+    {7048, 104, O_BLOCK, 0},
+    {7064, 8, O_BLOCK, 0},
+    {7064, 104, O_BLOCK, 0},
+    {7080, 8, O_BLOCK, 0},
+    {7080, 104, O_BLOCK, 0},
+    {7080, 120, O_SPIKE, 0},
+    {7096, 8, O_BLOCK, 0},
+    {7096, 104, O_BLOCK, 0},
+    {7112, 8, O_BLOCK, 0},
+    {7112, 104, O_BLOCK, 0},
+    {7128, 8, O_BLOCK, 0},
+    {7128, 104, O_BLOCK, 0},
+    {7144, 8, O_BLOCK, 0},
+    {7144, 104, O_BLOCK, 0},
+    {7160, 8, O_BLOCK, 0},
+    {7160, 104, O_BLOCK, 0},
+    {7176, 8, O_BLOCK, 0},
+    {7176, 104, O_BLOCK, 0},
+    {7192, 8, O_BLOCK, 0},
+    {7192, 104, O_BLOCK, 0},
+    {7208, 8, O_BLOCK, 0},
+    {7208, 104, O_BLOCK, 0},
+    {7208, 115, O_SSPIKE, 0},
+    {7224, 8, O_BLOCK, 0},
+    {7224, 104, O_BLOCK, 0},
+    {7224, 120, O_SPIKE, 0},
+    {7240, 8, O_BLOCK, 0},
+    {7240, 104, O_BLOCK, 0},
+    {7240, 136, O_P_FLIP, 0},
+    {7240, 168, O_BLOCK, 2},
+    {7240, 184, O_BLOCK, 3},
+    {7240, 200, O_BLOCK, 3},
+    {7240, 216, O_BLOCK, 3},
+    {7240, 232, O_BLOCK, 3},
+    {7240, 248, O_BLOCK, 3},
+    {7240, 264, O_BLOCK, 3},
+    {7256, 8, O_BLOCK, 0},
+    {7256, 104, O_BLOCK, 0},
+    {7256, 168, O_BLOCK, 2},
+    {7256, 264, O_BLOCK, 2},
+    {7272, 8, O_BLOCK, 0},
+    {7272, 104, O_BLOCK, 0},
+    {7272, 168, O_BLOCK, 2},
+    {7272, 264, O_BLOCK, 2},
+    {7288, 8, O_BLOCK, 0},
+    {7288, 104, O_BLOCK, 0},
+    {7288, 168, O_BLOCK, 2},
+    {7288, 264, O_BLOCK, 2},
+    {7304, 8, O_BLOCK, 1},
+    {7304, 24, O_BLOCK, 1},
+    {7304, 40, O_BLOCK, 1},
+    {7304, 56, O_BLOCK, 1},
+    {7304, 72, O_BLOCK, 1},
+    {7304, 88, O_BLOCK, 1},
+    {7304, 104, O_BLOCK, 1},
+    {7304, 168, O_BLOCK, 2},
+    {7304, 264, O_BLOCK, 2},
+    {7320, 168, O_BLOCK, 2},
+    {7320, 264, O_BLOCK, 2},
+    {7336, 168, O_BLOCK, 2},
+    {7336, 264, O_BLOCK, 2},
+    {7352, 157, O_SSPIKE, 2},
+    {7352, 168, O_BLOCK, 2},
+    {7352, 264, O_BLOCK, 2},
+    {7368, 152, O_SPIKE, 2},
+    {7368, 168, O_BLOCK, 2},
+    {7368, 264, O_BLOCK, 2},
+    {7384, 168, O_BLOCK, 2},
+    {7384, 264, O_BLOCK, 2},
+    {7400, 168, O_BLOCK, 2},
+    {7400, 264, O_BLOCK, 2},
+    {7416, 168, O_BLOCK, 2},
+    {7416, 264, O_BLOCK, 2},
+    {7432, 168, O_BLOCK, 2},
+    {7432, 264, O_BLOCK, 2},
+    {7448, 152, O_SPIKE, 2},
+    {7448, 168, O_BLOCK, 2},
+    {7448, 264, O_BLOCK, 2},
+    {7464, 168, O_BLOCK, 2},
+    {7464, 264, O_BLOCK, 2},
+    {7480, 136, O_ORB_B, 0},
+    {7480, 168, O_BLOCK, 2},
+    {7480, 264, O_BLOCK, 2},
+    {7496, 168, O_BLOCK, 2},
+    {7496, 264, O_BLOCK, 2},
+    {7512, 88, O_ORB_Y, 0},
+    {7512, 168, O_BLOCK, 2},
+    {7512, 264, O_BLOCK, 2},
+    {7528, 168, O_BLOCK, 2},
+    {7528, 264, O_BLOCK, 2},
+    {7544, 157, O_SSPIKE, 2},
+    {7544, 168, O_BLOCK, 2},
+    {7544, 264, O_BLOCK, 2},
+    {7560, 152, O_SPIKE, 2},
+    {7560, 168, O_BLOCK, 2},
+    {7560, 264, O_BLOCK, 2},
+    {7576, 72, O_ORB_Y, 0},
+    {7576, 152, O_SPIKE, 2},
+    {7576, 168, O_BLOCK, 2},
+    {7576, 184, O_BLOCK, 1},
+    {7576, 200, O_BLOCK, 1},
+    {7576, 216, O_BLOCK, 1},
+    {7576, 232, O_BLOCK, 1},
+    {7576, 248, O_BLOCK, 1},
+    {7576, 264, O_BLOCK, 1},
+    {7608, 8, O_BLOCK, 3},
+    {7608, 24, O_BLOCK, 3},
+    {7608, 40, O_BLOCK, 0},
+    {7624, 8, O_BLOCK, 0},
+    {7624, 40, O_BLOCK, 0},
+    {7640, 8, O_BLOCK, 0},
+    {7640, 40, O_BLOCK, 0},
+    {7656, 8, O_BLOCK, 0},
+    {7656, 40, O_BLOCK, 0},
+    {7672, 8, O_BLOCK, 0},
+    {7672, 40, O_BLOCK, 0},
+    {7688, 8, O_BLOCK, 0},
+    {7688, 40, O_BLOCK, 0},
+    {7704, 8, O_BLOCK, 0},
+    {7704, 40, O_BLOCK, 0},
+    {7720, 8, O_BLOCK, 1},
+    {7720, 24, O_BLOCK, 1},
+    {7720, 40, O_BLOCK, 1},
+    {7720, 56, O_SPIKE, 0},
+    {7744, 36, O_PAD_B, 0},
+    {7752, 56, O_ORB_Y, 0},
+    {7800, 72, O_ORB_Y, 0},
+    {7800, 136, O_COIN, 2},
+    {7800, 152, O_ORB_B, 0},
+    {7832, 88, O_ORB_G, 0},
+    {7912, 152, O_P_NORMAL, 0},
+    {7960, 136, O_ORB_G, 0},
+    {7992, 120, O_ORB_G, 0},
+    {8024, 8, O_BLOCK, 0},
+    {8024, 24, O_BLOCK, 0},
+    {8024, 40, O_BLOCK, 0},
+    {8024, 56, O_BLOCK, 0},
+    {8024, 72, O_BLOCK, 0},
+    {8024, 88, O_BLOCK, 0},
+    {8024, 104, O_SPIKE, 0},
+    {8024, 136, O_P_BALL, 0},
+    {8024, 136, O_P_BIG, 0},
+    {8024, 168, O_SPIKE, 2},
+    {8024, 184, O_BLOCK, 0},
+    {8024, 200, O_BLOCK, 0},
+    {8024, 216, O_BLOCK, 0},
+    {8024, 232, O_BLOCK, 0},
+    {8024, 248, O_BLOCK, 0},
+    {8024, 264, O_BLOCK, 0},
+    {8024, 280, O_BLOCK, 0},
+    {8024, 296, O_BLOCK, 0},
+    {8024, 312, O_BLOCK, 0},
+    {8024, 328, O_BLOCK, 0},
+    {8024, 344, O_BLOCK, 0},
+    {8120, 104, O_SPIKE, 0},
+    {8136, 158, O_PAD_B, 2},
+    {8184, 147, O_SSPIKE, 0},
+    {8200, 174, O_PAD_B, 2},
+    {8216, 152, O_ORB_G, 0},
+    {8232, 56, O_BLOCK, 0},
+    {8248, 56, O_BLOCK, 0},
+    {8280, 136, O_ORB_G, 0},
+    {8328, 200, O_BLOCK, 2},
+    {8344, 200, O_BLOCK, 2},
+    {8376, 136, O_SPIKE, 2},
+    {8408, 120, O_SPIKE, 0},
+    {8424, 174, O_PAD_B, 2},
+    {8472, 104, O_ORB_Y, 0},
+    {8520, 56, O_BLOCK, 0},
+    {8536, 56, O_BLOCK, 0},
+    {8568, 136, O_SPIKE, 0},
+    {8568, 168, O_P_NORMAL, 0},
+    {8648, 88, O_ORB_B, 0},
+    {8648, 200, O_BLOCK, 2},
+    {8664, 200, O_BLOCK, 2},
+    {8696, 88, O_P_FLIP, 0},
+    {8696, 88, O_P_MINI, 0},
+    {8696, 120, O_SPIKE, 2},
+    {8728, 56, O_BLOCK, 0},
+    {8744, 56, O_BLOCK, 0},
+    {8776, 127, O_PAD_Y, 2},
+    {8792, 120, O_SPIKE, 2},
+    {8808, 200, O_BLOCK, 2},
+    {8824, 97, O_PAD_Y, 0},
+    {8824, 200, O_BLOCK, 2},
+    {8840, 104, O_SPIKE, 0},
+    {8872, 143, O_PAD_Y, 2},
+    {8888, 136, O_SPIKE, 2},
+    {8904, 104, O_ORB_Y, 0},
+    {8952, 128, O_SPIKE, 0},
+    {9032, 200, O_BLOCK, 2},
+    {9048, 200, O_BLOCK, 2},
+    {9050, 123, O_SSPIKE, 2},
+    {9064, 88, O_P_FLIP, 0},
+    {9128, 136, O_ORB_G, 0},
+    {9144, 56, O_BLOCK, 0},
+    {9160, 56, O_BLOCK, 0},
+    {9192, 120, O_ORB_Y, 0},
+    {9272, 56, O_BLOCK, 0},
+    {9272, 152, O_ORB_G, 0},
+    {9288, 56, O_BLOCK, 0},
+    {9288, 136, O_SPIKE, 0},
+    {9352, 104, O_P_FLIP, 0},
+    {9384, 216, O_BLOCK, 2},
+    {9400, 136, O_SPIKE, 2},
+    {9400, 216, O_BLOCK, 2},
+    {9464, 117, O_SSPIKE, 2},
+    {9480, 8, O_BLOCK, 0},
+    {9480, 24, O_BLOCK, 0},
+    {9480, 40, O_BLOCK, 0},
+    {9480, 56, O_BLOCK, 0},
+    {9480, 72, O_SPIKE, 0},
+    {9480, 104, O_P_SHIP, 0},
+    {9480, 136, O_SPIKE, 2},
+    {9480, 152, O_BLOCK, 0},
+    {9480, 168, O_BLOCK, 0},
+    {9480, 184, O_BLOCK, 0},
+    {9480, 200, O_BLOCK, 0},
+    {9480, 216, O_BLOCK, 0},
+    {9480, 232, O_BLOCK, 0},
+    {9480, 248, O_BLOCK, 0},
+    {9496, 8, O_BLOCK, 0},
+    {9512, 8, O_BLOCK, 0},
+    {9512, 184, O_SPIKE, 0},
+    {9528, 8, O_BLOCK, 0},
+    {9544, 8, O_BLOCK, 0},
+    {9544, 24, O_SPIKE, 0},
+    {9560, 8, O_BLOCK, 0},
+    {9576, 8, O_BLOCK, 0},
+    {9576, 120, O_SPIKE, 3},
+    {9576, 152, O_SPIKE, 3},
+    {9581, 136, O_SSPIKE, 3},
+    {9592, 8, O_BLOCK, 0},
+    {9592, 104, O_SPIKE, 2},
+    {9592, 120, O_BLOCK, 0},
+    {9592, 136, O_BLOCK, 3},
+    {9592, 152, O_BLOCK, 0},
+    {9592, 168, O_SPIKE, 0},
+    {9608, 8, O_BLOCK, 0},
+    {9608, 109, O_SSPIKE, 2},
+    {9608, 120, O_BLOCK, 2},
+    {9608, 152, O_BLOCK, 0},
+    {9608, 163, O_SSPIKE, 0},
+    {9624, 8, O_BLOCK, 0},
+    {9624, 104, O_SPIKE, 2},
+    {9624, 120, O_BLOCK, 0},
+    {9624, 136, O_BLOCK, 1},
+    {9624, 152, O_BLOCK, 0},
+    {9624, 168, O_SPIKE, 0},
+    {9635, 136, O_SSPIKE, 1},
+    {9640, 8, O_BLOCK, 0},
+    {9640, 120, O_SPIKE, 1},
+    {9640, 152, O_SPIKE, 1},
+    {9656, 8, O_BLOCK, 0},
+    {9672, 8, O_BLOCK, 0},
+    {9672, 56, O_SPIKE, 3},
+    {9672, 88, O_SPIKE, 3},
+    {9677, 72, O_SSPIKE, 3},
+    {9688, 8, O_BLOCK, 0},
+    {9688, 40, O_SPIKE, 2},
+    {9688, 56, O_BLOCK, 0},
+    {9688, 72, O_BLOCK, 3},
+    {9688, 88, O_BLOCK, 0},
+    {9688, 104, O_SPIKE, 0},
+    {9704, 8, O_BLOCK, 0},
+    {9704, 45, O_SSPIKE, 2},
+    {9704, 56, O_BLOCK, 2},
+    {9704, 88, O_BLOCK, 0},
+    {9704, 99, O_SSPIKE, 0},
+    {9720, 8, O_BLOCK, 0},
+    {9720, 40, O_SPIKE, 2},
+    {9720, 56, O_BLOCK, 0},
+    {9720, 72, O_BLOCK, 1},
+    {9720, 88, O_BLOCK, 0},
+    {9720, 104, O_SPIKE, 0},
+    {9731, 72, O_SSPIKE, 1},
+    {9736, 8, O_BLOCK, 0},
+    {9736, 56, O_SPIKE, 1},
+    {9736, 88, O_SPIKE, 1},
+    {9752, 8, O_BLOCK, 0},
+    {9752, 24, O_BLOCK, 0},
+    {9752, 40, O_BLOCK, 0},
+    {9752, 56, O_BLOCK, 0},
+    {9752, 72, O_BLOCK, 0},
+    {9752, 88, O_BLOCK, 0},
+    {9752, 104, O_BLOCK, 0},
+    {9752, 136, O_P_FLIP, 0},
+    {9752, 168, O_BLOCK, 0},
+    {9752, 184, O_BLOCK, 0},
+    {9752, 200, O_BLOCK, 0},
+    {9752, 216, O_BLOCK, 0},
+    {9752, 232, O_BLOCK, 0},
+    {9752, 248, O_BLOCK, 0},
+    {9752, 264, O_BLOCK, 0},
+    {9752, 280, O_BLOCK, 0},
+    {9768, 8, O_BLOCK, 0},
+    {9768, 184, O_BLOCK, 0},
+    {9768, 280, O_BLOCK, 0},
+    {9784, 8, O_BLOCK, 0},
+    {9784, 184, O_BLOCK, 0},
+    {9784, 280, O_BLOCK, 0},
+    {9800, 8, O_BLOCK, 0},
+    {9800, 56, O_SPIKE, 3},
+    {9800, 88, O_SPIKE, 3},
+    {9800, 184, O_BLOCK, 0},
+    {9800, 280, O_BLOCK, 0},
+    {9805, 72, O_SSPIKE, 3},
+    {9816, 8, O_BLOCK, 0},
+    {9816, 40, O_SPIKE, 2},
+    {9816, 56, O_BLOCK, 0},
+    {9816, 72, O_BLOCK, 3},
+    {9816, 88, O_BLOCK, 0},
+    {9816, 104, O_SPIKE, 0},
+    {9816, 184, O_BLOCK, 0},
+    {9816, 280, O_BLOCK, 0},
+    {9832, 8, O_BLOCK, 0},
+    {9832, 45, O_SSPIKE, 2},
+    {9832, 56, O_BLOCK, 2},
+    {9832, 88, O_BLOCK, 0},
+    {9832, 99, O_SSPIKE, 0},
+    {9832, 168, O_SPIKE, 0},
+    {9832, 184, O_BLOCK, 0},
+    {9832, 280, O_BLOCK, 0},
+    {9848, 8, O_BLOCK, 0},
+    {9848, 40, O_SPIKE, 2},
+    {9848, 56, O_BLOCK, 0},
+    {9848, 72, O_BLOCK, 1},
+    {9848, 88, O_BLOCK, 0},
+    {9848, 104, O_SPIKE, 0},
+    {9848, 184, O_BLOCK, 0},
+    {9848, 264, O_BLOCK, 0},
+    {9859, 72, O_SSPIKE, 1},
+    {9864, 8, O_BLOCK, 0},
+    {9864, 56, O_SPIKE, 1},
+    {9864, 88, O_SPIKE, 1},
+    {9864, 184, O_BLOCK, 0},
+    {9864, 280, O_BLOCK, 0},
+    {9880, 8, O_BLOCK, 0},
+    {9880, 184, O_BLOCK, 0},
+    {9880, 280, O_BLOCK, 0},
+    {9896, 8, O_BLOCK, 0},
+    {9896, 184, O_BLOCK, 0},
+    {9896, 280, O_BLOCK, 0},
+    {9912, 8, O_BLOCK, 0},
+    {9912, 184, O_BLOCK, 0},
+    {9912, 280, O_BLOCK, 0},
+    {9928, 8, O_BLOCK, 0},
+    {9928, 24, O_SPIKE, 0},
+    {9928, 72, O_SPIKE, 3},
+    {9928, 104, O_SPIKE, 3},
+    {9928, 184, O_BLOCK, 0},
+    {9928, 280, O_BLOCK, 0},
+    {9933, 88, O_SSPIKE, 3},
+    {9944, 8, O_BLOCK, 0},
+    {9944, 56, O_SPIKE, 2},
+    {9944, 72, O_BLOCK, 0},
+    {9944, 88, O_BLOCK, 3},
+    {9944, 104, O_BLOCK, 0},
+    {9944, 120, O_SPIKE, 0},
+    {9944, 184, O_BLOCK, 0},
+    {9944, 280, O_BLOCK, 0},
+    {9960, 8, O_BLOCK, 0},
+    {9960, 61, O_SSPIKE, 2},
+    {9960, 72, O_BLOCK, 2},
+    {9960, 104, O_BLOCK, 0},
+    {9960, 115, O_SSPIKE, 0},
+    {9960, 168, O_SPIKE, 0},
+    {9960, 184, O_BLOCK, 0},
+    {9960, 280, O_BLOCK, 0},
+    {9976, 8, O_BLOCK, 0},
+    {9976, 56, O_SPIKE, 2},
+    {9976, 72, O_BLOCK, 0},
+    {9976, 88, O_BLOCK, 1},
+    {9976, 104, O_BLOCK, 0},
+    {9976, 120, O_SPIKE, 0},
+    {9976, 184, O_BLOCK, 0},
+    {9976, 280, O_BLOCK, 0},
+    {9987, 88, O_SSPIKE, 1},
+    {9992, 8, O_BLOCK, 0},
+    {9992, 24, O_SPIKE, 0},
+    {9992, 72, O_SPIKE, 1},
+    {9992, 104, O_SPIKE, 1},
+    {9992, 184, O_BLOCK, 0},
+    {9992, 280, O_BLOCK, 0},
+    {10008, 8, O_BLOCK, 0},
+    {10008, 184, O_BLOCK, 0},
+    {10008, 280, O_BLOCK, 0},
+    {10024, 8, O_BLOCK, 0},
+    {10024, 24, O_BLOCK, 0},
+    {10024, 40, O_BLOCK, 0},
+    {10024, 56, O_BLOCK, 0},
+    {10024, 72, O_BLOCK, 0},
+    {10024, 88, O_BLOCK, 0},
+    {10024, 104, O_BLOCK, 0},
+    {10024, 136, O_P_CUBE, 0},
+    {10024, 168, O_BLOCK, 0},
+    {10024, 184, O_BLOCK, 0},
+    {10024, 200, O_BLOCK, 0},
+    {10024, 216, O_BLOCK, 0},
+    {10024, 232, O_BLOCK, 0},
+    {10024, 248, O_BLOCK, 0},
+    {10024, 264, O_BLOCK, 0},
+    {10024, 280, O_BLOCK, 0},
+    {10056, 184, O_P_NORMAL, 0}
+};
+
+typedef struct { const Obj *objs; int count; int cols; int ceil; const char *name; int gd; } LevelInfo;
 static const LevelInfo levels[] = {
-    { level1, (int)(sizeof(level1) / sizeof(level1[0])), 121, 24, "DSI TEST L1" },
-    { level2, (int)(sizeof(level2) / sizeof(level2[0])), 127, 0, "DSI TEST 2" },
+    { level1, (int)(sizeof(level1) / sizeof(level1[0])), 121, 24, "DSI TEST L1", 0 },
+    { level2, (int)(sizeof(level2) / sizeof(level2[0])), 127, 0, "DSI TEST 2", 0 },
+    { level3, (int)(sizeof(level3) / sizeof(level3[0])), 638, 0, "STEREO MADNESS 2 DSI", 1 },   // gd = full-height camera + ship/ball/UFO corridors
 };
 #define NUM_LEVELS ((int)(sizeof(levels) / sizeof(levels[0])))
 
 static const Obj *level = level1;
-static int numObj, levelCols;
+static int numObj, levelCols, levelGd, coinTotal;
 #define NUM_OBJ numObj
 #define LEVEL_COLS levelCols
 static int selLevel = 0;
@@ -305,6 +1985,9 @@ static void setLevel(int i) {
     numObj = levels[i].count;
     levelCols = levels[i].cols;
     ceilY = levels[i].ceil;
+    levelGd = levels[i].gd;
+    coinTotal = 0;
+    for (int k = 0; k < numObj; k++) if (level[k].type == O_COIN) coinTotal++;
 }
 
 static u16 buf[SW * SH];      // top screen
@@ -569,38 +2252,9 @@ static inline u16 blend555(u16 fg, u16 bg, u32 a) {
     return (u16)(r | (r >> 16) | 0x8000);
 }
 
-static void blit16a(const u16 *px, const u8 *alpha, int x, int y) {
-    for (int j = 0; j < 16; j++) {
-        int yy = y + j;
-        if (yy < 0 || yy >= SH) continue;
-        for (int i = 0; i < 16; i++) {
-            int xx = x + i;
-            int a = alpha[j * 16 + i];                      // 0..32
-            if (xx < 0 || xx >= SW || a == 0) continue;
-            u16 *dst = &target[yy * SW + xx];
-            *dst = a >= 32 ? px[j * 16 + i] : blend555(px[j * 16 + i], *dst, (u32)a);
-        }
-    }
-}
 
 // Draw a 16x16 texture (0 = transparent), optionally upside down.
-static void blit16(const u16 *px, int x, int y, int flipY) {
-    for (int j = 0; j < 16; j++) {
-        int yy = y + j;
-        if (yy < 0 || yy >= SH) continue;
-        const u16 *row = &px[(flipY ? 15 - j : j) * 16];
-        for (int i = 0; i < 16; i++) {
-            int xx = x + i;
-            if (xx < 0 || xx >= SW || !row[i]) continue;
-            target[yy * SW + xx] = row[i];
-        }
-    }
-}
 
-static void spike(int x, int y, u16 c) {          // textured spike, apex up
-    (void)c;
-    blit16(spikePx, x, y, 0);
-}
 
 // ---------- tiny 5x9 bitmap font (only the letters we need) ----------
 typedef struct { char c; u8 r[9]; } Glyph;
@@ -1138,7 +2792,7 @@ static int sinD(int a) {
 }
 
 // Draw icon idx rotated clockwise by deg around the centre (cx, cy) of its 16x16 box.
-static void drawIconRot(int cx, int cy, int idx, int deg, int flipY) {
+static void drawIconRot(int cx, int cy, int idx, int deg, int flipY, int zinv) {
     int c = sinD(deg + 90), sn = sinD(deg);
     for (int j = 0; j < 24; j++) {
         int y = cy - 12 + j;
@@ -1148,8 +2802,8 @@ static void drawIconRot(int cx, int cy, int idx, int deg, int flipY) {
             int x = cx - 12 + i;
             if (x < 0 || x >= SW) continue;
             int u = 2 * i - 23;
-            int a = ((u * c + v * sn) >> 8) + 16;
-            int b = ((v * c - u * sn) >> 8) + 16;
+            int a = ((((u * c + v * sn) >> 8) * zinv) >> 8) + 16;
+            int b = ((((v * c - u * sn) >> 8) * zinv) >> 8) + 16;
             if (a < 0 || a >= 32 || b < 0 || b >= 32) continue;
             int col = a >> 1, row = b >> 1;
             u32 w = iconData[idx][flipY ? 15 - row : row];
@@ -1160,7 +2814,7 @@ static void drawIconRot(int cx, int cy, int idx, int deg, int flipY) {
 }
 
 // Roller: a round ball with a spinning bar so you can see it rolling. (Placeholder art.)
-static void drawBall(int cx, int cy, int deg) {
+static void drawBall(int cx, int cy, int deg, int zinv) {
     int c = sinD(deg + 90), sn = sinD(deg);
     for (int j = 0; j < 16; j++) {
         int y = cy - 8 + j;
@@ -1170,12 +2824,13 @@ static void drawBall(int cx, int cy, int deg) {
             int x = cx - 8 + i;
             if (x < 0 || x >= SW) continue;
             int u = 2 * i - 15;
-            int r2 = u * u + v * v;
+            int uu = (u * zinv) >> 8, vv = (v * zinv) >> 8;
+            int r2 = uu * uu + vv * vv;
             if (r2 > 240) continue;                               // outside the circle
             u16 col;
             if (r2 > 176) col = COL(0, 0, 0);                     // outline
             else if (r2 < 20) col = COL(31, 31, 31);              // hub
-            else if (((v * c - u * sn) >> 8) >= -3 && ((v * c - u * sn) >> 8) <= 3)
+            else if (((vv * c - uu * sn) >> 8) >= -3 && ((vv * c - uu * sn) >> 8) <= 3)
                 col = COL(0, 31, 31);                             // spinning bar
             else col = COL(31, 20, 0);                            // body
             target[y * SW + x] = col;
@@ -1225,7 +2880,7 @@ static void buildShipSprite(void) {
 }
 
 // Draw a w x h sprite rotated clockwise by deg around (cx, cy). The sprite may be up to ~24 px wide/tall.
-static void drawSpriteRot(const u16 *px, int w, int h, int cx, int cy, int deg, int flipY) {
+static void drawSpriteRot(const u16 *px, int w, int h, int cx, int cy, int deg, int flipY, int zinv) {
     int c = sinD(deg + 90), sn = sinD(deg);
     for (int j = 0; j < 32; j++) {
         int y = cy - 16 + j;
@@ -1235,8 +2890,8 @@ static void drawSpriteRot(const u16 *px, int w, int h, int cx, int cy, int deg, 
             int x = cx - 16 + i;
             if (x < 0 || x >= SW) continue;
             int u = 2 * i - 31;
-            int a = ((u * c + v * sn) >> 8) + w;
-            int b = ((v * c - u * sn) >> 8) + h;
+            int a = ((((u * c + v * sn) >> 8) * zinv) >> 8) + w;
+            int b = ((((v * c - u * sn) >> 8) * zinv) >> 8) + h;
             if (a < 0 || a >= 2 * w || b < 0 || b >= 2 * h) continue;
             int row = b >> 1;
             u16 p = px[(flipY ? h - 1 - row : row) * w + (a >> 1)];
@@ -1245,15 +2900,503 @@ static void drawSpriteRot(const u16 *px, int w, int h, int cx, int cy, int deg, 
     }
 }
 
+// ---------- object art: my own designs for pads, orbs, coins and the UFO, plus your portal pictures ----------
+// Sprites carry an opacity per pixel and are turned in quarter steps, so every object can face the right way.
+typedef struct { u8 w, h; u16 px[256]; u8 a[256]; } Spr;      // a = 0..32 (32 = solid)
+static Spr sprBlock[4], sprSpike[4], sprSSpike[4], sprPad[3][4], sprOrb[5], sprCoin;
+static u16 portalPx[8][16 * 48];                               // ship, cube, flip, normal, ball, UFO, big, mini (0 = transparent)
+static u16 ufoPx[24 * 10];
+
+static const u16 objPal[24] = { 0, COL(0, 0, 0), COL(31, 31, 31), COL(31, 25, 0), COL(31, 31, 13), COL(22, 13, 0), COL(0, 22, 31), COL(13, 31, 31), COL(0, 11, 22), COL(3, 26, 5), COL(15, 31, 11), COL(31, 5, 4), COL(31, 18, 14), COL(31, 9, 24), COL(31, 22, 29), COL(17, 17, 22), COL(8, 8, 13), COL(0, 15, 3), COL(19, 2, 2), COL(31, 21, 0), COL(21, 3, 15), COL(25, 25, 28), COL(31, 15, 0), COL(8, 18, 31) };
+static const u8 orbIdx[1280] = {
+    0,0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,
+    0,0,0,1,1,3,3,3,3,3,3,1,1,0,0,0,
+    0,0,1,1,3,3,3,3,3,3,3,3,1,1,0,0,
+    0,1,1,3,3,3,4,4,4,4,3,3,3,1,1,0,
+    0,1,3,3,4,2,2,4,4,4,4,4,3,3,1,0,
+    1,3,3,3,2,4,4,4,4,4,4,4,3,3,3,1,
+    1,3,3,4,4,4,2,2,2,2,4,4,4,3,3,1,
+    1,3,3,4,4,4,2,2,2,2,4,4,4,3,3,1,
+    1,3,3,4,4,4,2,2,2,2,4,4,4,3,3,1,
+    1,3,3,4,4,4,2,2,2,2,4,4,4,3,3,1,
+    1,3,3,3,4,4,4,4,4,4,4,4,3,3,3,1,
+    0,1,3,3,4,4,4,4,4,4,4,4,3,3,1,0,
+    0,1,1,3,3,3,4,4,4,4,3,3,3,1,1,0,
+    0,0,1,1,3,3,3,3,3,3,3,3,1,1,0,0,
+    0,0,0,1,1,3,3,3,3,3,3,1,1,0,0,0,
+    0,0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,
+    0,0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,
+    0,0,0,1,1,6,6,6,6,6,6,1,1,0,0,0,
+    0,0,1,1,6,6,6,6,6,6,6,6,1,1,0,0,
+    0,1,1,6,6,6,7,7,7,7,6,6,6,1,1,0,
+    0,1,6,6,7,2,2,7,7,7,7,7,6,6,1,0,
+    1,6,6,6,2,7,7,7,7,7,7,7,6,6,6,1,
+    1,6,6,7,7,7,2,2,2,2,7,7,7,6,6,1,
+    1,6,6,7,7,7,2,2,2,2,7,7,7,6,6,1,
+    1,6,6,7,7,7,2,2,2,2,7,7,7,6,6,1,
+    1,6,6,7,7,7,2,2,2,2,7,7,7,6,6,1,
+    1,6,6,6,7,7,7,7,7,7,7,7,6,6,6,1,
+    0,1,6,6,7,7,7,7,7,7,7,7,6,6,1,0,
+    0,1,1,6,6,6,7,7,7,7,6,6,6,1,1,0,
+    0,0,1,1,6,6,6,6,6,6,6,6,1,1,0,0,
+    0,0,0,1,1,6,6,6,6,6,6,1,1,0,0,0,
+    0,0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,
+    0,0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,
+    0,0,0,1,1,9,9,9,9,9,9,1,1,0,0,0,
+    0,0,1,1,9,9,9,9,9,9,9,9,1,1,0,0,
+    0,1,1,9,9,9,10,10,10,10,9,9,9,1,1,0,
+    0,1,9,9,10,2,2,10,10,10,10,10,9,9,1,0,
+    1,9,9,9,2,10,10,10,10,10,10,10,9,9,9,1,
+    1,9,9,10,10,10,2,2,2,2,10,10,10,9,9,1,
+    1,9,9,10,10,10,2,2,2,2,10,10,10,9,9,1,
+    1,9,9,10,10,10,2,2,2,2,10,10,10,9,9,1,
+    1,9,9,10,10,10,2,2,2,2,10,10,10,9,9,1,
+    1,9,9,9,10,10,10,10,10,10,10,10,9,9,9,1,
+    0,1,9,9,10,10,10,10,10,10,10,10,9,9,1,0,
+    0,1,1,9,9,9,10,10,10,10,9,9,9,1,1,0,
+    0,0,1,1,9,9,9,9,9,9,9,9,1,1,0,0,
+    0,0,0,1,1,9,9,9,9,9,9,1,1,0,0,0,
+    0,0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,
+    0,0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,
+    0,0,0,1,1,11,11,11,11,11,11,1,1,0,0,0,
+    0,0,1,1,11,11,11,11,11,11,11,11,1,1,0,0,
+    0,1,1,11,11,11,12,12,12,12,11,11,11,1,1,0,
+    0,1,11,11,12,2,2,12,12,12,12,12,11,11,1,0,
+    1,11,11,11,2,12,12,12,12,12,12,12,11,11,11,1,
+    1,11,11,12,12,12,2,2,2,2,12,12,12,11,11,1,
+    1,11,11,12,12,12,2,2,2,2,12,12,12,11,11,1,
+    1,11,11,12,12,12,2,2,2,2,12,12,12,11,11,1,
+    1,11,11,12,12,12,2,2,2,2,12,12,12,11,11,1,
+    1,11,11,11,12,12,12,12,12,12,12,12,11,11,11,1,
+    0,1,11,11,12,12,12,12,12,12,12,12,11,11,1,0,
+    0,1,1,11,11,11,12,12,12,12,11,11,11,1,1,0,
+    0,0,1,1,11,11,11,11,11,11,11,11,1,1,0,0,
+    0,0,0,1,1,11,11,11,11,11,11,1,1,0,0,0,
+    0,0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,
+    0,0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,
+    0,0,0,1,1,13,13,13,13,13,13,1,1,0,0,0,
+    0,0,1,1,13,13,13,13,13,13,13,13,1,1,0,0,
+    0,1,1,13,13,13,14,14,14,14,13,13,13,1,1,0,
+    0,1,13,13,14,2,2,14,14,14,14,14,13,13,1,0,
+    1,13,13,13,2,14,14,14,14,14,14,14,13,13,13,1,
+    1,13,13,14,14,14,2,2,2,2,14,14,14,13,13,1,
+    1,13,13,14,14,14,2,2,2,2,14,14,14,13,13,1,
+    1,13,13,14,14,14,2,2,2,2,14,14,14,13,13,1,
+    1,13,13,14,14,14,2,2,2,2,14,14,14,13,13,1,
+    1,13,13,13,14,14,14,14,14,14,14,14,13,13,13,1,
+    0,1,13,13,14,14,14,14,14,14,14,14,13,13,1,0,
+    0,1,1,13,13,13,14,14,14,14,13,13,13,1,1,0,
+    0,0,1,1,13,13,13,13,13,13,13,13,1,1,0,0,
+    0,0,0,1,1,13,13,13,13,13,13,1,1,0,0,0,
+    0,0,0,0,0,1,1,1,1,1,1,0,0,0,0,0
+};
+static const u8 coinIdx[256] = {
+    0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,
+    0,0,0,0,1,1,1,5,5,1,1,1,0,0,0,0,
+    0,0,0,1,5,5,5,5,5,5,5,5,1,0,0,0,
+    0,0,1,5,5,2,19,19,19,19,19,5,5,1,0,0,
+    0,1,5,5,2,19,19,19,19,19,19,19,5,5,1,0,
+    0,1,5,19,19,19,19,4,4,19,19,19,19,5,1,0,
+    0,1,5,19,19,19,4,4,4,4,19,19,19,5,1,0,
+    1,5,5,19,19,4,4,4,4,4,4,19,19,5,5,1,
+    1,5,5,19,19,4,4,4,4,4,4,19,19,5,5,1,
+    0,1,5,19,19,19,4,4,4,4,19,19,19,5,1,0,
+    0,1,5,19,19,19,19,4,4,19,19,19,19,5,1,0,
+    0,1,5,5,19,19,19,19,19,19,19,19,5,5,1,0,
+    0,0,1,5,5,19,19,19,19,19,19,5,5,1,0,0,
+    0,0,0,1,5,5,5,5,5,5,5,5,1,0,0,0,
+    0,0,0,0,1,1,1,5,5,1,1,1,0,0,0,0,
+    0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0
+};
+static const u8 padIdx[288] = {
+    0,0,0,1,1,1,1,1,1,1,1,1,1,0,0,0,
+    0,1,4,4,4,4,4,5,5,4,4,4,4,4,1,0,
+    1,3,3,3,3,3,5,5,5,5,3,3,3,3,3,1,
+    1,3,3,3,3,5,5,3,3,5,5,3,3,3,3,1,
+    1,5,5,5,5,5,5,5,5,5,5,5,5,5,5,1,
+    1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+    0,0,0,1,1,1,1,1,1,1,1,1,1,0,0,0,
+    0,1,7,7,7,7,7,8,8,7,7,7,7,7,1,0,
+    1,6,6,6,6,6,8,8,8,8,6,6,6,6,6,1,
+    1,6,6,6,6,8,8,6,6,8,8,6,6,6,6,1,
+    1,8,8,8,8,8,8,8,8,8,8,8,8,8,8,1,
+    1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+    0,0,0,1,1,1,1,1,1,1,1,1,1,0,0,0,
+    0,1,14,14,14,14,14,20,20,14,14,14,14,14,1,0,
+    1,13,13,13,13,13,20,20,20,20,13,13,13,13,13,1,
+    1,13,13,13,13,20,20,13,13,20,20,13,13,13,13,1,
+    1,20,20,20,20,20,20,20,20,20,20,20,20,20,20,1,
+    1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
+};
+static const u8 ufoIdx[240] = {
+    0,0,0,0,0,0,0,0,1,1,7,7,7,7,1,1,1,1,1,1,1,1,1,1,
+    0,0,0,0,0,0,0,1,7,2,2,7,7,7,7,7,1,1,1,1,1,1,1,1,
+    0,0,0,0,0,0,1,7,7,7,7,7,7,7,7,7,7,1,1,1,1,1,1,1,
+    0,0,0,1,1,1,7,7,7,15,15,15,15,15,15,7,7,7,1,1,1,1,1,1,
+    0,1,1,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,1,1,1,
+    1,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,1,
+    15,15,15,15,15,15,3,15,15,15,15,15,3,15,15,15,15,3,15,15,15,15,15,15,
+    16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,
+    1,1,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,1,1,
+    1,1,1,1,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,1,1,1,1
+};
+static const u16 portalPal0[32] = { 0x0000, 0xFBBE, 0xEF1B, 0xFEDF, 0xDEF7, 0xFABD, 0xD695, 0xFA7E, 0xFA1E, 0xF9DE, 0xD635, 0xB9CE, 0xFD5F, 0xD555, 0xF0DC, 0xB56D, 0xA94A, 0xB4CD, 0xA529, 0xA108, 0x9CE7, 0xA0A7, 0x94A5, 0xAC4B, 0x9064, 0x8C63, 0x8842, 0x8841, 0x8421, 0x8000, 0x8000, 0x8000 };   // ship portal
+static const u8 portalRle0[] = {
+    8,0,1,8,1,9,14,0,1,9,1,12,14,0,1,8,1,9,25,0,1,5,2,3,1,17,1,26,1,27,1,28,1,29,1,28,1,24,6,0,
+    2,7,1,3,1,10,1,24,5,31,5,0,1,5,4,3,1,21,1,18,1,22,1,11,1,22,1,11,1,27,4,0,1,3,1,9,1,13,1,7,
+    1,3,1,23,1,4,1,15,1,2,1,15,1,4,1,22,4,0,1,7,1,13,1,26,1,13,1,3,1,10,1,18,4,20,1,22,3,0,1,5,
+    1,7,1,6,1,22,1,10,1,7,1,3,1,24,5,31,1,24,2,0,1,3,1,13,1,31,2,29,1,9,1,3,1,21,1,22,1,26,1,22,
+    1,26,1,22,1,26,2,0,1,7,1,21,1,30,1,29,1,31,1,13,1,3,1,23,1,6,1,18,1,4,1,19,1,6,1,25,2,0,1,7,
+    1,1,1,18,1,11,1,2,1,11,1,3,1,17,1,10,1,15,1,10,1,6,1,2,1,22,2,0,1,7,1,6,1,22,1,15,1,6,1,19,
+    1,7,1,13,2,11,1,15,1,7,1,9,1,16,1,0,1,3,1,13,4,31,1,28,2,7,1,15,1,6,1,16,1,8,1,9,1,15,1,29,
+    1,3,1,15,1,31,1,30,3,31,1,9,1,3,1,21,1,22,1,27,1,10,1,7,1,22,1,28,1,3,1,10,1,19,1,26,1,16,1,20,
+    1,25,1,5,1,3,1,21,2,31,1,28,1,24,1,31,1,27,1,7,1,1,1,2,1,22,1,1,1,6,1,16,1,1,1,7,1,21,1,24,
+    1,27,1,24,1,28,1,25,1,28,1,7,1,15,1,25,1,28,1,22,1,25,1,27,1,13,1,3,1,21,1,6,1,20,1,4,1,20,1,6,
+    1,28,1,7,1,21,1,31,1,30,3,31,1,15,1,3,1,21,1,6,1,19,1,4,1,20,1,6,1,27,1,7,1,24,1,31,1,30,1,31,
+    1,29,1,31,1,17,1,3,1,21,1,6,1,19,1,4,1,20,1,6,1,27,1,8,1,2,1,11,1,20,1,2,2,16,1,2,1,7,1,23,
+    1,6,1,18,1,4,1,18,1,6,1,25,1,8,1,4,1,11,1,20,1,4,1,18,1,16,1,2,1,8,1,17,1,18,1,25,1,19,1,25,
+    1,20,1,26,1,9,1,26,5,31,1,23,1,8,1,17,1,29,4,31,1,28,1,9,1,28,5,31,1,23,1,8,1,17,1,29,4,31,1,29,
+    1,9,1,19,1,25,1,26,1,20,2,25,1,15,1,8,1,17,1,22,1,27,1,22,1,26,1,22,1,27,1,9,1,1,1,6,1,16,1,1,
+    2,11,1,1,1,12,1,23,1,6,1,19,1,4,1,19,1,6,1,25,1,9,1,15,1,22,1,25,1,16,1,22,1,24,1,13,1,9,1,21,
+    1,6,1,19,1,4,1,20,1,6,1,28,1,12,1,24,5,31,1,17,1,9,1,21,1,6,1,20,1,4,1,20,1,6,1,28,1,12,1,24,
+    5,31,1,17,1,9,1,21,1,4,1,19,1,2,1,19,1,6,1,29,1,12,1,10,1,11,1,24,1,6,1,15,1,22,1,9,1,12,1,21,
+    1,16,1,24,1,16,1,26,1,18,1,28,1,14,1,3,1,2,1,22,1,1,1,4,1,18,1,7,1,12,1,21,2,31,1,21,1,15,1,31,
+    1,27,1,12,1,17,1,27,1,28,2,25,1,29,1,13,1,12,1,21,1,28,1,27,1,9,1,7,1,19,1,28,1,12,1,17,5,31,2,14,
+    1,16,1,11,1,18,2,9,1,15,1,29,1,0,1,13,1,20,1,26,1,24,1,20,1,26,1,14,1,13,3,11,1,3,1,8,1,18,2,0,
+    1,9,1,1,1,15,1,11,1,1,1,15,1,14,1,17,1,10,1,15,1,6,1,11,1,4,1,22,2,0,1,14,1,19,1,24,1,25,1,20,
+    1,23,1,12,1,23,1,6,1,18,1,4,1,20,1,6,1,25,2,0,1,14,1,24,3,31,1,23,1,12,1,21,1,6,1,19,1,4,1,19,
+    1,6,1,29,2,0,1,12,1,13,1,11,1,24,1,16,1,14,1,12,1,22,1,28,1,30,1,28,1,30,1,28,1,25,3,0,1,9,1,2,
+    1,20,1,10,1,12,1,13,1,21,1,26,1,24,1,25,1,24,1,27,4,0,1,14,1,24,1,31,1,23,1,12,1,17,1,6,1,16,1,4,
+    1,16,1,6,1,22,4,0,1,12,1,14,1,17,1,14,1,12,1,19,1,20,1,15,1,4,1,16,1,6,1,29,5,0,1,12,2,14,1,13,
+    1,21,1,31,4,22,6,0,1,12,1,14,1,12,1,15,1,24,4,26,28,0,2,9,14,0,1,9,1,12,14,0,1,8,1,9,6,0
+};
+static const u16 portalPal1[32] = { 0x0000, 0xF3DC, 0xBFEE, 0xB7EC, 0xDAF6, 0xCED3, 0xD294, 0xAFE8, 0x9FE3, 0x8FE0, 0xA7A8, 0x8FA1, 0x96A4, 0xC631, 0xBDEF, 0xB18C, 0x91E4, 0x9947, 0xA509, 0x9D07, 0x98C6, 0x94A5, 0x88C2, 0x8C83, 0x8C63, 0x8862, 0x8842, 0x8421, 0x8421, 0x8000, 0x8000, 0x8000 };   // cube portal
+static const u8 portalRle1[] = {
+    8,0,1,7,1,8,14,0,1,8,1,9,14,0,1,7,1,8,26,0,2,3,1,0,1,25,2,26,2,28,1,24,6,0,4,3,1,22,5,31,
+    6,0,4,3,1,17,1,20,1,21,1,15,1,21,1,15,1,28,4,0,2,3,1,11,1,10,1,3,1,12,1,14,1,13,1,6,1,14,1,6,
+    1,18,4,0,1,3,1,10,1,23,1,16,2,3,1,21,1,18,1,20,1,18,2,20,4,0,1,7,1,5,1,15,1,18,1,2,1,3,1,22,
+    5,31,1,26,3,0,1,7,1,27,1,31,1,29,1,16,1,3,1,16,1,23,1,26,1,24,1,26,1,24,1,28,2,0,1,2,1,12,3,31,
+    1,22,1,3,1,16,1,14,1,15,1,6,1,15,1,6,1,21,2,0,1,7,1,2,1,4,1,21,1,4,1,14,2,10,1,18,1,13,1,14,
+    2,5,1,19,2,0,1,3,1,5,1,14,1,21,1,6,1,18,1,10,1,3,1,19,1,6,1,18,1,2,1,9,1,17,2,0,1,3,1,22,
+    4,31,1,12,1,3,1,22,1,6,1,18,1,7,1,8,1,15,1,30,1,0,1,10,1,27,4,31,1,16,1,2,1,22,1,21,1,26,1,14,
+    1,2,1,20,1,30,1,0,1,10,1,18,1,24,1,20,1,18,1,26,1,15,1,3,1,17,2,31,1,30,1,24,1,31,1,28,1,0,1,2,
+    1,1,1,18,1,4,1,1,1,20,1,1,1,3,1,16,1,25,1,28,1,24,1,29,1,25,1,28,1,0,1,10,1,21,1,27,1,24,1,21,
+    1,28,1,17,1,3,1,22,1,13,1,18,1,4,1,18,1,6,1,28,1,0,1,12,5,31,1,25,1,3,1,16,1,13,1,15,1,4,1,18,
+    1,6,1,26,1,2,1,12,1,31,1,29,3,31,1,27,1,7,1,16,1,14,1,15,1,6,1,18,1,6,1,26,1,0,1,2,1,4,1,23,
+    1,4,1,6,1,21,1,4,1,7,1,16,1,14,1,15,1,4,1,15,1,6,1,24,1,0,1,3,1,4,1,23,2,6,1,21,1,4,1,8,
+    1,12,1,21,1,23,1,19,1,24,1,20,1,26,1,7,1,16,5,31,1,29,1,8,1,12,5,31,1,28,1,0,1,16,1,31,1,29,3,31,
+    1,29,1,8,1,12,1,29,4,31,1,29,1,0,1,12,1,20,1,27,2,21,1,28,1,19,1,8,1,12,1,23,1,26,1,21,1,26,1,23,
+    1,26,1,0,1,2,1,1,1,21,2,1,1,19,1,1,1,8,1,16,1,14,1,15,1,6,1,15,1,6,1,24,1,7,1,12,1,19,1,27,
+    2,20,1,26,1,17,1,9,1,16,1,14,1,15,1,6,1,18,1,6,1,26,1,0,1,12,5,31,1,27,1,9,1,16,1,14,1,15,1,6,
+    1,18,1,6,1,26,1,0,1,12,5,31,1,27,1,9,1,22,1,6,1,15,1,4,1,18,1,6,1,28,1,0,1,8,1,6,1,20,1,15,
+    1,6,1,24,1,14,1,9,1,22,1,19,1,24,1,18,1,26,1,19,1,29,1,0,1,8,1,1,1,15,1,13,1,1,1,20,1,5,1,9,
+    1,17,2,31,1,23,1,17,1,31,1,28,1,0,1,11,1,25,2,28,1,26,1,29,1,16,1,9,1,22,2,28,1,10,1,3,1,17,1,30,
+    1,0,1,11,1,27,4,31,1,16,1,9,1,21,1,13,1,19,1,7,1,9,1,17,1,30,1,0,1,9,1,17,1,21,1,27,1,19,1,24,
+    1,12,1,9,1,19,1,6,1,15,1,2,1,7,1,18,2,0,1,9,2,1,1,21,1,1,1,4,1,12,1,11,1,15,2,14,1,13,1,6,
+    1,19,3,0,1,12,1,21,1,27,2,23,1,11,1,16,1,14,1,15,1,6,1,15,1,6,1,23,3,0,1,12,3,31,1,27,1,9,1,22,
+    1,13,1,18,1,6,1,18,1,13,1,29,3,0,1,11,1,14,1,18,1,20,1,10,1,9,1,22,1,29,4,31,1,28,3,0,1,9,1,4,
+    1,13,1,18,1,3,1,9,2,21,1,24,1,23,1,24,1,25,4,0,1,9,1,12,1,31,1,27,1,11,1,12,1,15,1,14,1,6,1,15,
+    1,6,1,20,5,0,1,9,1,12,1,11,1,9,1,17,1,21,1,19,1,4,1,15,1,6,1,29,5,0,3,9,1,8,1,22,1,29,1,27,
+    1,20,1,24,1,21,7,0,1,11,1,9,1,0,1,25,2,26,2,31,1,29,27,0,2,8,14,0,1,7,1,9,14,0,1,7,1,8,6,0
+};
+static const u16 portalPal2[32] = { 0x0000, 0xABFF, 0xA7FF, 0xA3FF, 0xA3FF, 0xA7FF, 0xA7DF, 0xA7DF, 0xA7BF, 0xA79F, 0xA77E, 0x9F1B, 0xA2B6, 0x9A53, 0x99D0, 0x956B, 0x9508, 0x90C6, 0x90A5, 0x8CA5, 0x8C84, 0x8C84, 0x8463, 0x8463, 0x8842, 0x8842, 0x8421, 0x8421, 0x8000, 0x8000, 0x8000, 0x8000 };   // flip portal
+static const u8 portalRle2[] = {
+    21,0,1,2,1,3,1,0,1,17,1,20,10,0,2,3,1,2,1,3,1,15,1,21,1,31,9,0,1,2,1,4,2,3,1,0,1,18,1,21,
+    8,0,1,3,1,2,2,4,1,2,1,3,1,15,1,16,1,18,1,17,6,0,1,2,1,9,1,13,1,11,2,3,1,14,1,23,1,31,1,28,
+    5,0,1,5,1,3,1,13,1,25,1,0,1,9,1,2,1,11,1,19,1,24,1,20,5,0,1,1,1,9,1,17,2,0,1,11,1,2,1,1,
+    2,17,1,18,1,20,4,0,1,2,1,13,1,31,3,0,1,4,1,1,1,16,1,26,2,31,4,0,1,3,1,15,1,30,3,0,1,9,1,3,
+    1,14,1,22,2,31,4,0,1,3,1,17,1,25,3,0,1,9,1,2,1,12,1,21,2,24,3,0,1,1,1,9,6,0,1,2,1,10,2,19,
+    4,0,1,1,1,11,1,31,5,0,1,3,1,1,1,19,1,29,2,31,2,0,1,1,1,13,1,29,5,0,1,4,1,1,1,17,1,26,1,29,
+    1,31,2,0,1,1,1,15,1,31,5,0,1,6,1,1,1,16,1,26,2,31,2,0,1,3,1,15,1,27,5,0,1,6,1,2,1,15,1,23,
+    2,27,2,0,1,3,1,13,6,0,1,6,1,2,1,15,1,19,4,0,1,3,1,21,6,0,1,6,1,3,1,14,1,23,1,29,1,28,1,19,
+    1,0,1,8,1,23,1,28,5,0,1,7,1,2,1,13,1,23,2,31,1,20,1,0,1,9,1,26,1,28,6,0,1,3,1,13,1,22,2,31,
+    1,20,1,0,1,8,1,26,1,27,6,0,1,2,1,12,1,23,2,29,1,20,1,0,1,8,8,0,1,1,1,12,1,22,1,18,3,0,1,10,
+    1,24,7,0,1,1,1,12,1,22,1,26,1,25,1,24,1,0,1,11,1,30,7,0,1,5,1,12,1,22,2,31,1,27,1,0,1,11,1,30,
+    7,0,1,6,1,12,1,22,2,29,1,27,1,0,1,11,1,30,7,0,1,5,1,12,1,22,2,31,1,27,1,0,1,10,1,25,7,0,1,1,
+    1,12,1,23,1,26,1,25,1,24,1,0,1,10,1,20,7,0,1,1,1,12,1,22,2,20,1,18,1,0,1,11,1,31,6,0,1,8,1,7,
+    1,13,1,22,2,31,1,25,1,0,1,10,1,28,6,0,1,9,1,7,1,14,1,23,2,29,1,24,1,0,1,10,1,26,6,0,1,9,1,7,
+    1,14,1,23,2,31,1,25,1,0,1,9,1,16,6,0,1,8,1,7,1,15,2,21,1,24,1,20,1,0,1,8,1,13,6,0,1,9,1,7,
+    1,16,1,21,4,0,1,7,1,16,1,29,5,0,1,9,1,7,1,16,1,26,1,29,1,24,2,0,1,1,1,15,1,31,5,0,1,9,1,7,
+    1,18,1,26,1,31,1,25,2,0,1,1,1,14,1,31,5,0,1,9,1,7,1,19,1,29,1,31,1,26,2,0,1,1,1,12,1,20,5,0,
+    1,8,1,10,1,21,2,19,1,18,3,0,1,10,1,18,1,17,4,0,1,7,1,12,1,21,1,18,1,17,4,0,1,10,1,28,1,27,4,0,
+    1,7,1,14,1,22,1,31,1,28,4,0,1,7,1,17,1,30,3,0,1,9,1,7,1,16,1,26,1,31,1,28,4,0,1,1,1,14,1,25,
+    3,0,1,9,1,7,1,18,1,23,1,25,1,24,4,0,1,7,1,10,4,0,1,7,1,11,1,19,8,0,1,9,1,22,1,25,1,0,1,10,
+    1,7,1,14,1,22,1,31,1,26,6,0,1,1,1,12,1,27,1,0,2,7,1,16,1,22,1,28,1,24,7,0,1,1,1,10,1,9,1,7,
+    1,0,1,17,1,24,9,0,1,9,2,1,1,7,1,15,1,19,1,28,10,0,2,8,1,0,1,15,1,16,13,0,1,14,1,17,7,0
+};
+static const u16 portalPal3[32] = { 0x0000, 0xFBD5, 0xFFEF, 0xFFEE, 0xFFAE, 0xFFED, 0xFFCD, 0xFF8D, 0xFF89, 0xFF48, 0xFF28, 0xFF24, 0xF707, 0xFF05, 0xFF02, 0xD28E, 0xDE67, 0xFEC2, 0xE243, 0xB5A8, 0xBD84, 0xA525, 0x98C5, 0x98C3, 0x8C83, 0x9061, 0x8422, 0x8420, 0x8000, 0x8000, 0x8000, 0x8000 };   // normal portal
+static const u8 portalRle3[] = {
+    4,0,2,2,1,21,1,23,11,0,1,4,2,5,1,0,1,22,1,28,10,0,1,3,1,6,1,5,1,3,1,21,1,24,1,26,8,0,1,4,
+    1,3,2,6,1,5,1,15,1,21,1,24,8,0,1,3,1,8,1,18,1,8,1,3,1,4,1,24,1,29,1,28,7,0,1,3,1,20,1,30,
+    1,0,1,6,1,2,1,21,1,27,1,28,6,0,1,2,1,6,1,21,2,0,1,7,1,3,1,19,2,22,6,0,1,2,1,16,1,31,2,0,
+    1,7,1,3,1,15,1,25,1,29,1,28,5,0,1,3,1,20,1,29,3,0,1,5,1,7,1,24,1,29,1,31,5,0,1,3,1,23,1,30,
+    3,0,1,6,1,2,1,23,2,28,5,0,1,7,5,0,1,6,1,2,1,23,1,25,6,0,1,7,1,29,4,0,1,7,1,3,1,21,1,27,
+    1,31,1,29,4,0,1,16,1,31,5,0,1,3,1,19,1,27,2,31,3,0,1,2,1,16,1,31,5,0,1,3,1,15,2,23,1,24,3,0,
+    1,2,1,19,1,31,5,0,1,5,3,0,1,21,3,0,1,3,1,15,1,24,5,0,1,6,3,2,4,0,1,3,1,19,6,0,1,6,4,2,
+    1,4,2,0,1,5,1,23,1,31,5,0,1,6,4,4,1,2,2,0,1,6,1,23,1,30,5,0,2,6,5,4,1,0,1,7,1,25,1,30,
+    5,0,1,8,1,5,1,4,2,7,1,4,1,3,1,0,1,7,1,23,1,26,5,0,1,6,1,10,1,16,1,7,1,3,2,16,1,4,1,8,
+    1,19,6,0,1,6,1,16,1,22,1,21,1,20,1,22,1,19,1,7,1,12,1,25,6,0,1,8,1,12,1,15,1,1,1,15,1,1,1,16,
+    1,7,1,12,1,27,6,0,1,9,1,8,1,19,2,1,1,15,1,16,1,7,1,12,1,27,6,0,1,9,1,8,1,20,1,15,1,1,1,19,
+    1,8,1,10,1,12,1,27,6,0,1,9,1,8,1,12,2,15,1,18,1,8,2,10,7,0,1,11,2,9,1,19,1,21,1,12,1,9,1,10,
+    1,12,1,24,6,0,1,11,1,9,1,10,1,16,1,20,1,9,2,10,1,13,1,25,6,0,2,11,1,13,2,10,1,13,1,10,1,0,1,13,
+    1,25,6,0,1,14,1,11,3,13,1,11,1,10,1,0,1,11,1,25,1,31,5,0,1,14,1,11,2,13,1,11,1,10,2,0,1,11,1,20,
+    6,0,1,14,3,13,1,10,3,0,1,11,1,18,6,0,1,14,1,12,6,0,1,11,1,20,1,30,5,0,1,14,1,16,1,22,2,21,3,0,
+    1,11,1,20,1,30,5,0,1,14,1,19,1,25,1,28,1,31,4,0,1,20,1,30,5,0,1,14,1,21,1,27,1,31,1,28,4,0,1,18,
+    1,26,4,0,1,17,1,14,1,22,1,27,1,29,1,26,4,0,1,17,1,22,4,0,1,17,1,14,3,22,5,0,1,17,1,27,1,26,3,0,
+    1,17,1,13,1,24,1,29,1,28,5,0,1,14,1,23,1,30,3,0,1,17,1,16,1,24,1,31,1,28,5,0,1,11,1,20,1,26,3,0,
+    1,14,1,19,1,24,1,27,1,26,6,0,1,17,3,0,1,17,1,14,1,21,1,22,8,0,1,17,1,25,1,27,1,0,1,17,1,14,1,22,
+    1,27,1,28,7,0,1,14,1,20,1,30,1,0,1,14,1,16,1,24,1,29,1,28,8,0,1,14,1,18,2,14,1,19,1,22,1,24,9,0,
+    1,17,2,14,1,13,1,22,1,28,1,26,10,0,1,14,1,17,1,0,1,19,1,24,13,0,1,21,1,24,8,0
+};
+static const u16 portalPal4[32] = { 0x0000, 0xCFBF, 0xCF9F, 0xC79F, 0xC77F, 0xBF3F, 0xAEFF, 0xB6DB, 0x967F, 0x8E3F, 0x8A3F, 0x8A3F, 0x8A1F, 0xAA39, 0x8A1F, 0x8A1F, 0x8A1F, 0x8A1F, 0x8A1F, 0x8A1F, 0x8A1F, 0x8A1F, 0x8A1F, 0x85FF, 0x85FF, 0x85FF, 0x99B6, 0x8025, 0x8004, 0x9002, 0x8800, 0x8000 };   // ball portal
+static const u8 portalRle4[] = {
+    6,0,1,21,2,20,1,21,11,0,1,20,1,10,2,22,1,10,1,20,9,0,1,16,1,9,1,22,2,8,1,22,1,9,1,16,8,0,1,14,
+    1,17,1,9,2,26,1,9,1,17,1,14,7,0,1,14,1,11,1,9,1,7,2,28,1,7,1,9,1,11,1,14,6,0,1,14,1,24,1,6,
+    1,4,2,0,1,4,1,6,1,24,1,14,5,0,1,14,1,10,1,22,1,4,4,0,1,4,1,22,1,10,1,14,4,0,1,14,1,15,1,8,
+    1,1,4,0,1,1,1,8,1,15,1,14,4,0,1,16,1,25,1,6,1,1,1,0,2,27,1,0,1,1,1,6,1,25,1,16,4,0,1,10,
+    1,24,1,5,2,0,2,27,2,0,1,5,1,24,1,10,3,0,1,14,1,10,1,21,1,4,6,0,1,4,1,21,1,10,1,14,2,0,1,14,
+    1,15,1,9,1,3,6,0,1,3,1,9,1,15,1,14,2,0,1,16,1,23,1,8,1,1,6,0,1,1,1,8,1,23,1,16,2,0,1,16,
+    1,24,1,6,1,2,2,0,2,27,2,0,1,2,1,6,1,24,1,16,2,0,1,11,1,25,1,6,1,2,2,0,2,27,2,0,1,2,1,6,
+    1,25,1,11,1,0,1,18,1,10,1,25,1,5,1,1,6,0,1,1,1,5,1,25,1,10,1,18,1,16,1,10,1,24,1,5,8,0,1,5,
+    1,24,1,10,1,16,1,20,1,11,1,23,1,5,8,0,1,5,1,23,1,11,2,20,1,12,1,23,1,4,3,0,2,27,3,0,1,4,1,23,
+    1,12,2,20,1,12,1,20,1,3,3,0,2,28,3,0,1,3,1,20,1,12,2,20,1,12,1,19,1,4,2,0,4,29,2,0,1,4,1,19,
+    1,12,2,20,1,17,1,9,1,3,1,0,6,29,1,0,1,3,1,9,1,17,1,20,1,16,1,17,1,9,1,3,1,0,6,30,1,0,1,3,
+    1,9,1,17,1,16,1,20,1,17,1,9,1,2,1,0,6,13,1,0,1,2,1,9,1,17,2,20,1,17,1,9,1,2,1,0,6,13,1,0,
+    1,2,1,9,1,17,1,20,1,16,1,17,1,9,1,3,1,0,6,30,1,0,1,3,1,9,1,17,1,16,1,20,1,17,1,9,1,3,1,0,
+    6,29,1,0,1,3,1,9,1,17,2,20,1,12,1,19,1,4,2,0,4,29,2,0,1,4,1,19,1,12,2,20,1,12,1,20,1,3,3,0,
+    2,28,3,0,1,3,1,20,1,12,2,20,1,12,1,23,1,4,8,0,1,4,1,23,1,12,2,20,1,11,1,23,1,5,8,0,1,5,1,23,
+    1,11,1,20,1,16,1,10,1,24,1,5,8,0,1,5,1,24,1,10,1,16,1,18,1,10,1,25,1,5,1,2,2,0,2,27,2,0,1,2,
+    1,5,1,25,1,10,1,18,1,0,1,11,1,25,1,6,1,2,2,0,2,27,2,0,1,2,1,6,1,25,1,11,2,0,1,16,1,24,1,6,
+    1,1,6,0,1,1,1,6,1,24,1,16,2,0,1,16,1,23,1,8,1,1,6,0,1,1,1,8,1,23,1,16,2,0,1,14,1,15,1,9,
+    1,3,2,0,2,27,2,0,1,3,1,9,1,15,1,14,2,0,1,14,1,10,1,21,1,4,2,0,2,27,2,0,1,4,1,21,1,10,1,14,
+    3,0,1,10,1,24,1,5,6,0,1,5,1,24,1,10,4,0,1,16,1,25,1,6,1,1,4,0,1,1,1,6,1,25,1,16,4,0,1,14,
+    1,15,1,8,1,1,4,0,1,1,1,8,1,15,1,14,4,0,1,14,1,10,1,22,1,3,1,0,2,28,1,0,1,3,1,22,1,10,1,14,
+    5,0,1,14,1,25,1,6,1,7,2,28,1,7,1,6,1,25,1,14,6,0,1,14,2,11,1,4,2,0,1,4,2,11,1,14,7,0,1,12,
+    1,23,1,8,2,1,1,8,1,23,1,12,8,0,1,16,1,9,1,23,2,9,1,23,1,9,1,16,9,0,1,20,1,10,2,17,1,10,1,20,
+    11,0,1,21,2,20,1,21,6,0
+};
+static const u16 portalPal5[32] = { 0x0000, 0xE3FF, 0xBFBE, 0xA39F, 0xDB3B, 0xDEF7, 0x931F, 0xA2BD, 0x829F, 0x863F, 0xD6B5, 0xC254, 0x89DD, 0x9DB4, 0xADAD, 0x88F2, 0xA12B, 0xA529, 0xA108, 0x9CE7, 0x94A5, 0x8C63, 0x844F, 0x8427, 0x8842, 0x8422, 0x8421, 0x8421, 0x8000, 0x8000, 0x8000, 0x8000 };   // ufo portal
+static const u8 portalRle5[] = {
+    8,0,1,6,1,8,14,0,1,6,1,9,14,0,1,8,1,9,25,0,2,3,1,0,1,15,1,25,1,24,3,26,1,21,6,0,3,3,1,12,
+    1,23,5,31,5,0,5,3,1,22,1,19,1,20,1,14,1,21,1,14,1,28,4,0,1,3,1,6,1,12,1,3,1,2,1,22,1,10,1,14,
+    1,4,1,14,1,5,1,20,4,0,1,3,1,13,1,25,1,7,1,3,1,12,1,16,1,19,1,17,1,19,1,18,1,20,3,0,2,3,1,5,
+    1,20,1,11,2,3,1,23,5,31,1,26,2,0,1,3,1,13,1,31,1,28,1,27,1,7,1,2,1,22,1,21,1,27,1,21,1,26,1,21,
+    1,27,2,0,1,3,1,23,3,31,1,13,1,2,1,22,1,10,1,17,1,5,1,19,1,10,1,24,2,0,1,3,1,5,1,18,1,14,1,5,
+    1,13,1,3,1,15,1,11,1,14,2,11,1,4,1,20,2,0,1,7,1,10,1,20,1,14,1,10,1,19,1,3,1,12,3,14,1,2,1,8,
+    1,16,1,0,1,2,1,13,4,31,1,25,1,3,1,7,1,16,1,10,1,17,1,7,1,8,1,13,1,30,1,3,1,15,1,31,1,29,3,31,
+    1,7,1,3,1,22,1,20,1,24,1,7,1,3,1,19,1,28,1,3,1,13,1,19,1,26,1,18,1,20,1,24,1,7,1,3,1,22,2,31,
+    1,25,1,20,1,31,1,26,1,3,1,1,1,5,1,20,1,1,1,11,1,17,1,1,1,3,1,22,1,24,1,28,1,26,1,31,1,24,1,27,
+    1,3,1,16,1,21,1,26,1,19,1,21,1,24,1,13,1,3,1,22,1,10,1,19,1,5,1,19,1,10,1,28,1,6,1,23,5,31,1,13,
+    1,3,1,22,1,10,1,18,1,5,1,19,1,10,1,27,1,6,1,25,5,31,1,15,1,3,1,22,1,10,1,18,1,5,1,19,1,10,1,27,
+    1,6,1,5,1,14,1,19,1,5,1,18,1,14,1,2,1,6,1,22,1,10,1,17,1,5,1,18,1,10,1,24,1,6,1,4,1,14,1,18,
+    1,4,1,17,1,14,1,4,1,6,1,15,1,16,1,21,1,17,1,21,1,18,1,26,1,8,1,29,5,31,1,23,1,6,1,15,1,29,4,31,
+    1,28,1,8,1,29,5,31,1,22,1,6,1,15,1,29,4,31,1,28,1,8,1,20,1,26,1,27,1,21,1,26,1,24,1,15,1,6,1,15,
+    1,21,1,27,1,21,1,27,1,21,1,27,1,6,1,1,1,11,1,17,1,1,1,14,1,11,1,1,1,8,1,15,1,10,1,18,1,5,1,18,
+    1,10,1,24,1,8,1,14,1,20,1,21,1,14,1,21,1,20,1,13,1,8,1,22,1,10,1,18,1,5,1,19,1,10,1,27,1,9,1,25,
+    5,31,1,15,1,6,1,22,1,10,1,19,1,5,1,19,1,10,1,28,1,9,1,25,5,31,1,15,1,8,1,22,1,5,1,18,1,4,1,18,
+    1,10,1,28,1,9,1,11,1,14,1,24,1,11,1,17,1,20,1,7,1,8,1,22,1,14,1,21,1,14,1,24,1,17,1,28,1,9,1,1,
+    1,4,1,20,1,1,1,10,1,17,1,2,1,9,1,22,2,31,1,23,1,16,1,31,1,27,1,9,1,15,1,21,1,28,2,21,1,28,1,12,
+    1,8,1,23,1,31,1,25,1,7,1,3,1,19,1,30,1,8,1,22,5,31,2,12,1,16,1,14,1,18,1,7,1,8,1,13,1,30,1,0,
+    1,15,1,21,1,27,2,21,1,25,2,12,1,14,1,11,1,14,1,2,1,7,1,16,2,0,1,7,1,1,1,14,1,11,1,1,1,16,1,12,
+    1,15,1,11,1,14,2,11,1,5,1,20,2,0,1,12,1,18,2,21,1,18,1,16,1,9,1,22,1,10,1,17,1,5,1,19,1,10,1,24,
+    2,0,1,12,1,25,3,31,1,15,1,9,1,22,1,10,1,18,1,5,1,18,1,10,1,31,2,0,1,9,1,13,1,14,1,24,1,17,1,12,
+    1,9,1,23,1,26,1,28,1,26,1,31,1,26,1,27,3,0,1,7,1,4,1,19,1,11,1,9,1,12,1,23,1,26,1,24,1,26,1,24,
+    1,27,4,0,1,12,1,25,1,31,1,22,1,9,1,22,1,10,1,17,1,5,1,17,1,10,1,21,4,0,1,9,1,12,1,15,1,12,1,9,
+    1,22,1,19,1,14,1,5,1,17,1,10,1,31,5,0,3,9,1,12,1,23,1,31,1,20,1,19,2,20,6,0,2,9,1,0,1,15,1,25,
+    1,26,4,31,27,0,2,8,14,0,1,6,1,9,14,0,2,8,6,0
+};
+static const u16 portalPal6[32] = { 0x0000, 0xCBF1, 0xCB92, 0xAFCA, 0x9BE5, 0x97E3, 0x9BA5, 0x93E2, 0x8FE0, 0x8BE0, 0x83E0, 0x8FC1, 0x8760, 0xAF2B, 0x8F01, 0xB20D, 0x8600, 0xA50A, 0x9124, 0x94C6, 0x9084, 0x8842, 0x8461, 0x8421, 0x8421, 0x8421, 0x8000, 0x8000, 0x8000, 0x8000, 0x8000, 0x8000 };   // big portal
+static const u8 portalRle6[] = {
+    1,0,1,7,1,11,1,23,1,31,1,29,1,0,1,4,1,8,1,4,1,19,1,26,1,28,4,0,1,4,1,14,1,24,1,23,1,19,1,0,
+    1,3,1,5,1,4,1,19,1,26,1,21,4,0,1,1,1,5,1,14,1,20,3,0,1,3,1,5,1,3,1,15,1,20,5,0,1,5,1,11,
+    1,23,4,0,2,7,1,2,1,23,1,25,1,21,3,0,1,7,1,14,1,27,4,0,2,7,1,2,1,21,1,31,1,24,3,0,1,7,1,14,
+    1,27,4,0,1,5,1,7,1,2,1,20,1,31,1,23,3,0,1,7,1,14,1,28,4,0,1,5,1,8,1,2,1,19,1,31,1,23,3,0,
+    1,7,1,16,1,27,4,0,1,4,1,8,1,2,1,19,1,31,1,23,2,0,1,3,1,7,1,16,1,27,4,0,1,4,1,8,1,1,1,17,
+    1,31,1,23,2,0,1,5,1,7,1,16,1,27,4,0,1,4,1,8,1,1,1,17,1,28,1,21,2,0,1,3,1,7,1,16,1,17,4,0,
+    1,3,1,8,1,1,1,17,1,20,1,17,1,0,1,3,1,4,1,16,1,22,4,0,1,3,1,4,1,3,1,17,1,23,3,0,1,5,1,8,
+    1,23,1,27,1,26,3,0,1,5,1,9,1,2,1,19,1,31,1,26,2,0,1,5,1,11,1,22,1,29,1,30,3,0,1,4,1,9,1,1,
+    1,19,1,29,1,28,2,0,1,7,1,11,1,23,1,28,1,30,3,0,1,5,1,9,1,1,1,17,1,31,1,28,2,0,1,7,1,12,1,24,
+    1,28,1,30,3,0,1,5,1,10,1,1,1,17,1,31,1,28,2,0,1,8,1,12,1,24,1,28,1,29,3,0,1,4,1,10,1,1,1,17,
+    1,31,1,26,2,0,1,8,1,12,1,25,1,29,1,31,3,0,1,4,1,10,1,1,1,17,1,29,1,28,2,0,1,8,1,12,1,27,1,25,
+    1,21,3,0,1,4,1,10,1,1,1,17,1,31,1,23,2,0,1,3,1,6,1,16,1,20,4,0,1,3,1,4,1,3,1,15,2,20,3,0,
+    1,4,1,9,1,22,5,0,1,1,1,10,1,3,1,15,1,29,1,25,1,24,1,0,1,5,1,10,1,22,6,0,1,10,1,3,1,15,1,31,
+    1,26,1,25,1,0,1,5,1,10,1,22,6,0,1,10,1,3,1,15,1,31,1,28,1,26,1,0,1,5,1,10,1,22,6,0,1,10,1,3,
+    1,15,1,31,1,29,1,26,1,0,1,5,1,10,1,22,6,0,1,10,1,3,1,15,1,31,1,29,1,26,1,0,1,5,1,10,1,22,6,0,
+    1,10,1,3,1,15,1,31,1,28,1,26,1,0,1,5,1,10,1,22,6,0,1,10,1,3,1,15,2,31,1,28,1,0,1,7,1,10,1,20,
+    6,0,1,10,1,3,1,15,1,24,2,20,1,1,1,6,1,14,1,18,5,0,1,4,1,3,1,15,2,19,2,0,1,7,1,12,1,27,1,23,
+    1,20,3,0,1,4,1,10,1,1,1,17,1,31,1,21,1,20,1,0,1,9,1,12,1,25,1,28,1,31,3,0,1,5,1,10,1,1,1,17,
+    1,28,2,29,1,0,1,8,1,12,1,26,1,29,1,28,3,0,1,6,1,10,1,1,1,17,1,31,1,26,1,25,1,0,1,8,1,12,1,26,
+    2,29,3,0,1,6,1,10,1,1,1,17,1,31,1,28,1,26,1,0,1,11,1,12,1,25,1,28,1,29,3,0,1,6,1,10,1,2,1,17,
+    1,31,1,28,1,26,1,0,1,5,1,12,1,24,2,29,3,0,1,6,1,10,1,2,1,19,1,31,1,28,1,26,1,0,1,11,1,12,1,24,
+    1,27,1,25,3,0,1,11,1,10,1,2,1,19,1,31,1,25,1,24,1,0,1,6,1,11,1,22,1,24,1,17,3,0,1,6,1,11,1,2,
+    1,19,1,26,1,17,3,0,1,3,1,14,1,22,5,0,1,6,1,12,1,2,1,17,4,0,1,6,1,9,1,18,1,21,4,0,1,6,1,12,
+    1,1,1,17,1,24,1,21,3,0,1,11,1,18,1,29,4,0,1,6,1,12,1,2,1,19,1,31,1,29,3,0,1,11,1,16,1,29,4,0,
+    1,6,1,12,1,2,1,19,1,30,1,26,3,0,1,12,1,16,1,28,4,0,1,14,1,12,1,2,1,20,1,31,1,28,3,0,1,12,1,16,
+    1,27,4,0,1,14,1,12,1,2,1,21,1,30,1,26,3,0,1,12,1,16,1,27,1,20,3,0,1,14,1,12,1,2,1,23,1,30,1,26,
+    3,0,1,14,1,16,1,23,4,0,1,14,1,6,1,2,1,24,2,23,2,0,1,6,1,16,1,26,1,20,3,0,2,6,1,15,1,19,1,20,
+    4,0,1,14,1,16,1,27,1,24,1,20,2,0,1,12,1,6,1,19,1,31,1,21,4,0,1,14,1,16,1,27,1,31,1,23,1,0,1,14,
+    1,12,1,6,1,19,1,28,1,25,3,0
+};
+static const u16 portalPal7[32] = { 0x0000, 0xFEDF, 0xF2BB, 0xFE3F, 0xDA55, 0xFDFF, 0xFDDF, 0xF9FE, 0xFDBF, 0xFD5F, 0xF91E, 0xED5A, 0xBD6E, 0xA928, 0xFCFF, 0xFCDF, 0xFC9F, 0xF4BB, 0xD492, 0xA088, 0x94A4, 0x8C63, 0x8842, 0x8421, 0x8822, 0x8000, 0x8000, 0x8000, 0x8000, 0x8000, 0x8000, 0x8000 };   // mini portal
+static const u8 portalRle7[] = {
+    1,0,1,6,1,11,1,26,1,27,1,25,1,0,3,5,1,20,1,26,1,27,4,0,1,3,1,11,1,19,1,25,1,20,2,0,2,3,1,12,
+    2,22,5,0,1,5,1,11,1,20,4,0,1,7,1,3,1,4,1,20,5,0,1,5,1,11,1,22,4,0,1,7,1,5,1,2,2,21,1,20,
+    3,0,1,5,1,11,1,28,4,0,1,7,1,6,1,2,1,21,1,31,1,25,3,0,1,5,1,11,1,30,4,0,1,7,1,6,1,2,1,20,
+    1,28,1,23,3,0,1,5,1,18,1,31,4,0,1,7,1,6,1,1,1,19,1,31,1,23,3,0,1,5,1,12,1,31,4,0,1,7,1,6,
+    1,1,1,13,1,31,1,23,2,0,1,7,1,5,1,12,1,31,4,0,1,7,1,6,1,1,1,13,1,31,1,23,2,0,1,7,1,5,1,19,
+    1,27,4,0,1,7,1,6,1,1,1,13,1,27,1,22,2,0,1,7,1,5,1,19,1,21,4,0,2,5,1,1,1,12,1,23,1,20,1,0,
+    2,7,1,19,1,21,4,0,1,7,1,5,1,1,1,13,1,23,1,13,2,0,1,5,1,8,1,24,1,31,1,21,3,0,1,7,1,6,1,1,
+    1,13,1,31,2,23,1,0,1,6,1,8,1,23,1,30,1,22,3,0,1,7,1,8,1,1,1,13,1,28,1,27,1,31,1,0,1,6,1,11,
+    1,24,1,31,1,22,3,0,1,7,1,8,1,1,1,13,1,31,1,27,1,31,1,0,1,6,1,11,1,25,1,31,1,22,3,0,1,7,1,8,
+    1,1,1,13,1,31,1,27,1,31,1,0,1,6,1,11,1,26,1,31,1,22,3,0,1,7,1,9,1,1,1,13,1,31,1,26,1,27,1,0,
+    1,8,1,11,1,25,1,31,1,22,3,0,1,8,1,9,1,1,1,13,1,28,1,27,1,31,1,0,1,8,1,11,1,31,1,27,1,20,3,0,
+    1,9,1,10,1,1,1,13,1,31,1,23,1,22,1,0,1,8,1,11,1,19,1,20,4,0,1,7,1,8,1,3,1,12,1,21,1,20,3,0,
+    2,9,1,19,6,0,1,10,1,3,1,4,1,21,1,12,1,13,1,0,2,10,1,24,6,0,1,14,1,6,1,4,1,31,1,27,1,31,1,0,
+    1,10,1,14,1,24,6,0,1,15,1,6,1,4,1,31,1,26,1,27,1,0,1,10,1,14,1,24,6,0,1,15,1,6,1,4,1,31,1,27,
+    1,31,1,0,1,14,1,15,1,24,6,0,1,15,1,6,1,4,1,31,1,27,1,28,1,0,1,14,1,15,1,24,6,0,1,15,1,6,1,4,
+    1,28,1,25,1,27,1,0,1,14,1,15,1,24,6,0,1,15,1,8,1,4,3,31,1,0,1,10,1,15,1,21,6,0,1,16,1,6,1,4,
+    1,23,2,20,1,0,1,10,1,17,1,19,5,0,1,10,1,9,1,4,1,13,1,20,2,0,1,9,1,17,1,24,1,23,1,20,3,0,1,10,
+    1,16,1,3,1,13,1,31,1,22,1,20,1,0,1,15,1,17,1,27,1,29,1,23,3,0,1,10,1,16,1,3,1,13,1,27,1,30,1,23,
+    1,0,1,14,1,17,1,26,1,27,1,23,3,0,1,14,1,16,1,3,1,13,1,31,1,26,1,23,1,0,1,14,1,17,1,27,1,30,1,23,
+    3,0,1,10,1,16,1,3,1,13,1,31,1,27,1,23,1,0,1,14,1,17,1,26,1,31,1,23,3,0,1,10,1,16,1,3,1,13,1,31,
+    1,27,1,23,1,0,1,15,1,17,1,25,1,28,1,23,3,0,1,14,1,16,1,1,1,13,1,31,1,27,1,23,1,0,1,15,1,17,1,24,
+    1,28,1,23,3,0,1,10,1,16,1,1,1,13,2,31,1,23,1,0,1,14,1,17,1,26,1,25,1,19,3,0,1,10,1,16,1,2,1,20,
+    1,31,1,20,1,13,2,0,1,10,1,18,1,19,5,0,1,10,1,14,1,11,1,13,4,0,1,10,1,15,1,19,1,23,4,0,1,14,1,16,
+    1,3,1,13,1,27,1,23,2,0,1,10,1,16,1,19,1,31,4,0,1,10,1,16,1,3,1,13,1,31,1,27,3,0,1,16,1,19,1,31,
+    4,0,1,14,1,16,1,3,1,13,1,31,1,27,3,0,1,15,1,18,1,31,4,0,1,14,1,16,1,2,1,20,1,31,1,27,3,0,1,15,
+    1,18,1,31,4,0,1,17,1,16,1,2,1,20,1,28,1,27,3,0,1,16,1,18,1,30,4,0,1,17,1,16,1,2,1,22,2,31,3,0,
+    1,17,1,18,1,23,4,0,1,17,1,15,1,2,2,21,1,22,2,0,1,10,1,18,1,19,1,21,3,0,1,7,1,17,1,11,1,12,1,20,
+    4,0,1,16,1,18,1,31,1,22,1,20,2,0,1,15,1,10,1,20,1,29,1,21,4,0,1,17,1,18,1,27,1,31,1,23,2,0,1,16,
+    1,10,1,20,1,26,1,25,3,0
+};
+
+static void rleDecode(const u8 *rle, unsigned len, const u16 *pal, u16 *out, int n) {
+    int k = 0;
+    for (unsigned i = 0; i + 1 < len; i += 2)
+        for (int c = 0; c < rle[i] && k < n; c++) out[k++] = pal[rle[i + 1]];
+}
+
+static void sprFromIdx(Spr *sp, const u8 *idx, int w, int h) {
+    sp->w = (u8)w; sp->h = (u8)h;
+    for (int i = 0; i < w * h; i++) { sp->px[i] = idx[i] ? objPal[idx[i]] : 0; sp->a[i] = idx[i] ? 32 : 0; }
+}
+
+static void sprRot90(Spr *d, const Spr *sp) {                  // clockwise quarter turn
+    d->w = sp->h; d->h = sp->w;
+    for (int y = 0; y < sp->h; y++)
+        for (int x = 0; x < sp->w; x++) {
+            int o = x * d->w + (sp->h - 1 - y);
+            d->px[o] = sp->px[y * sp->w + x];
+            d->a[o] = sp->a[y * sp->w + x];
+        }
+}
+
+static void loadObjectArt(void) {
+    sprBlock[0].w = sprBlock[0].h = 16;
+    sprSpike[0].w = sprSpike[0].h = 16;
+    for (int i = 0; i < 256; i++) {
+        sprBlock[0].px[i] = blockPx[i]; sprBlock[0].a[i] = blockA32[i];
+        sprSpike[0].px[i] = spikePx[i]; sprSpike[0].a[i] = spikePx[i] ? 32 : 0;
+    }
+    sprSSpike[0].w = 16; sprSSpike[0].h = 8;                    // small spike: your spike picture at half height
+    for (int j = 0; j < 8; j++)
+        for (int i = 0; i < 16; i++) {
+            u16 p = spikePx[(2 * j) * 16 + i];
+            sprSSpike[0].px[j * 16 + i] = p; sprSSpike[0].a[j * 16 + i] = p ? 32 : 0;
+        }
+    for (int c = 0; c < 3; c++) sprFromIdx(&sprPad[c][0], &padIdx[c * 96], 16, 6);
+    for (int k = 1; k < 4; k++) {
+        sprRot90(&sprBlock[k], &sprBlock[k - 1]);
+        sprRot90(&sprSpike[k], &sprSpike[k - 1]);
+        sprRot90(&sprSSpike[k], &sprSSpike[k - 1]);
+        for (int c = 0; c < 3; c++) sprRot90(&sprPad[c][k], &sprPad[c][k - 1]);
+    }
+    for (int c = 0; c < 5; c++) sprFromIdx(&sprOrb[c], &orbIdx[c * 256], 16, 16);
+    sprFromIdx(&sprCoin, coinIdx, 16, 16);
+    for (int i = 0; i < 24 * 10; i++) ufoPx[i] = ufoIdx[i] ? objPal[ufoIdx[i]] : 0;
+    rleDecode(portalRle0, sizeof(portalRle0), portalPal0, portalPx[0], 16 * 48);
+    rleDecode(portalRle1, sizeof(portalRle1), portalPal1, portalPx[1], 16 * 48);
+    rleDecode(portalRle2, sizeof(portalRle2), portalPal2, portalPx[2], 16 * 48);
+    rleDecode(portalRle3, sizeof(portalRle3), portalPal3, portalPx[3], 16 * 48);
+    rleDecode(portalRle4, sizeof(portalRle4), portalPal4, portalPx[4], 16 * 48);
+    rleDecode(portalRle5, sizeof(portalRle5), portalPal5, portalPx[5], 16 * 48);
+    rleDecode(portalRle6, sizeof(portalRle6), portalPal6, portalPx[6], 16 * 48);
+    rleDecode(portalRle7, sizeof(portalRle7), portalPal7, portalPx[7], 16 * 48);
+}
+
+static void blitSpr(const Spr *sp, int x, int y) {
+    for (int j = 0; j < sp->h; j++) {
+        int yy = y + j;
+        if (yy < 0 || yy >= SH) continue;
+        const u16 *p = &sp->px[j * sp->w];
+        const u8 *al = &sp->a[j * sp->w];
+        for (int i = 0; i < sp->w; i++) {
+            int xx = x + i, a = al[i];
+            if (xx < 0 || xx >= SW || a == 0) continue;
+            u16 *dst = &target[yy * SW + xx];
+            *dst = a >= 32 ? p[i] : blend555(p[i], *dst, (u32)a);
+        }
+    }
+}
+
+static void blitPx(const u16 *px, int w, int h, int x, int y) {
+    for (int j = 0; j < h; j++) {
+        int yy = y + j;
+        if (yy < 0 || yy >= SH) continue;
+        for (int i = 0; i < w; i++) {
+            int xx = x + i;
+            u16 p = px[j * w + i];
+            if (xx >= 0 && xx < SW && p) target[yy * SW + xx] = p;
+        }
+    }
+}
+
+// The UFO with the player's icon (half size) on top of its glass dome.
+#define UFO_W 24
+#define UFO_H 10
+#define UFO_PAD 8
+#define UFO_CH (UFO_H + 2 * UFO_PAD)
+static u16 ufoTmp[UFO_W * UFO_CH];
+static int ufoBuiltFor = -1;
+
+static void buildUfoSprite(void) {
+    memset(ufoTmp, 0, sizeof(ufoTmp));
+    memcpy(&ufoTmp[UFO_PAD * UFO_W], ufoPx, sizeof(ufoPx));
+    for (int y = 0; y < 8; y++)
+        for (int x = 0; x < 8; x++) {
+            int v = 0;
+            for (int k = 0; k < 4 && !v; k++)
+                v = (iconData[selIcon][2 * y + (k >> 1)] >> (30 - 2 * (2 * x + (k & 1)))) & 3;
+            if (v) ufoTmp[y * UFO_W + 8 + x] = iconPal[v];
+        }
+}
+
 // ---------- game state ----------
-typedef struct { int scroll, py, vy, onGround, dead, deadTimer, lastCol, thrust, rot, buffer; } Game;
+typedef struct {
+    int scroll, py, vy, onGround, dead, deadTimer, thrust, rot, buffer;
+    int md, gv, sm, fl;                // md = mode, gv = gravity (1 down, -1 up), sm = mini?, fl = floor height in tiles
+    int used[4];                       // the last few orbs / pads touched, so each one fires once per pass
+} Game;
 static Game g;
-enum { M_CUBE, M_GLIDER, M_BALL };
-static int mode = M_CUBE;
-static int gdir = 1;                  // 1 = gravity down, -1 = gravity up
+#define mode (g.md)
+#define gdir (g.gv)
+enum { M_CUBE, M_GLIDER, M_BALL, M_UFO };
 enum { STATE_MENU, STATE_PLAY, STATE_ICONS, STATE_PAUSED, STATE_LEVELS };
 static int state = STATE_MENU;
 static int ignoreJump = 0;
+static int camY = 0;                   // how far the world is shifted down on screen (the camera follows the player up)
+static u8 coinGot[8];
+
+#define SMALL_SZ 10                    // size of the mini player (px)
+#define PAD_Y_VEL 1500                 // yellow pad launch speed (8.8 fixed): ~3.4 blocks high
+#define PAD_P_VEL 1050                 // pink pad
+#define ORB_Y_VEL 1250                 // yellow orb
+#define ORB_P_VEL 900                  // pink orb
+#define ORB_R_VEL 1650                 // red orb
+#define FLIP_KICK 500                  // push after a blue pad/orb or green orb flips gravity
+#define UFO_KICK 1150                  // UFO hop
+#define UFO_GRAV 90
+#define UFO_MAX 1200
 
 static void resetRun(void) {
     g.scroll = 0;
@@ -1262,34 +3405,101 @@ static void resetRun(void) {
     g.onGround = 1;
     g.dead = 0;
     g.deadTimer = 0;
-    g.lastCol = -1;
     g.thrust = 0;
     g.rot = 0;
     g.buffer = 0;
-    mode = M_CUBE;
-    gdir = 1;
+    g.md = M_CUBE;
+    g.gv = 1;
+    g.sm = 0;
+    g.fl = 0;
+    for (int k = 0; k < 4; k++) g.used[k] = -1;
+    for (int k = 0; k < 8; k++) coinGot[k] = 0;
+    camY = 0;
 }
-
-static int tileTop(int row) { return GROUND - (row + 1) * TILE; }
 
 static int overlap(int ax, int ay, int aw, int ah, int bx, int by, int bw, int bh) {
     return ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah;
 }
 
-// Index of the first object in column col or later. (Both level lists are sorted by column, so the
-// loops below only visit the few objects that matter instead of scanning the whole level every frame.)
-static int firstAtCol(int col) {
+// Size of an object's picture / box in pixels (it is centred on cx, cy).
+static void objSize(const Obj *o, int *w, int *h) {
+    int t = o->type, odd = o->rot & 1;
+    if (t >= O_P_SHIP) { *w = 16; *h = 48; }
+    else if (t == O_SSPIKE) { *w = odd ? 8 : 16; *h = odd ? 16 : 8; }
+    else if (t >= O_PAD_Y && t <= O_PAD_P) { *w = odd ? 6 : 16; *h = odd ? 16 : 6; }
+    else { *w = 16; *h = 16; }
+}
+
+// First object whose centre is at x or further right. (Every level list is sorted by cx, so the loops
+// below only look at the few objects near the player or on screen.)
+static int firstAtX(int x) {
     int lo = 0, hi = NUM_OBJ;
     while (lo < hi) {
         int mid = (lo + hi) >> 1;
-        if (level[mid].col < col) lo = mid + 1; else hi = mid;
+        if (level[mid].cx < x) lo = mid + 1; else hi = mid;
     }
     return lo;
 }
 
-// The top ground exists only for the ship and the roller (and when gravity is flipped, so the cube has something to stand on).
-static int ceilingOn(void) {
-    return mode != M_CUBE || gdir == -1;
+static int wasUsed(int idx) {
+    for (int k = 0; k < 4; k++) if (g.used[k] == idx) return 1;
+    return 0;
+}
+static void markUsed(int idx) {
+    g.used[3] = g.used[2]; g.used[2] = g.used[1]; g.used[1] = g.used[0]; g.used[0] = idx;
+}
+
+// The ceiling: the old levels have a fixed one; in the big level the ship, ball and UFO get a corridor
+// ten blocks high above their floor, and the cube has none.
+static void bounds(int *ceilOn, int *ceilW) {
+    if (levelGd) { *ceilOn = mode != M_CUBE; *ceilW = GROUND - g.fl * TILE - 10 * TILE; }
+    else { *ceilOn = (mode != M_CUBE) || gdir == -1; *ceilW = CEIL; }
+}
+
+static void setMode(int m) {
+    if (mode == m) return;
+    mode = m;
+    g.buffer = 0;
+    if (m == M_BALL) g.rot = 0;
+}
+static void setBounds(const Obj *o) {            // the corridor's floor sits 5 blocks below the portal
+    if (!levelGd) return;
+    int f = o->cy / TILE - 5;
+    g.fl = f < 0 ? 0 : f;
+}
+static void setSize(int small) {
+    if (g.sm == small) return;
+    int c = (g.py >> 8) + (g.sm ? SMALL_SZ : TILE) / 2;     // keep the centre where it was
+    g.sm = small;
+    g.py = (c - (small ? SMALL_SZ : TILE) / 2) << 8;
+}
+static void portalEffect(const Obj *o) {
+    switch (o->type) {
+        case O_P_SHIP:   setMode(M_GLIDER); setBounds(o); break;
+        case O_P_UFO:    setMode(M_UFO);    setBounds(o); break;
+        case O_P_BALL:   setMode(M_BALL);   setBounds(o); break;
+        case O_P_CUBE:   setMode(M_CUBE); if (levelGd) g.fl = 0; break;
+        case O_P_FLIP:   if (gdir != -1) { gdir = -1; g.onGround = 0; } break;
+        case O_P_NORMAL: if (gdir != 1) { gdir = 1; g.onGround = 0; } break;
+        case O_P_BIG:    setSize(0); break;
+        case O_P_MINI:   setSize(1); break;
+    }
+}
+static void padEffect(int ty) {
+    g.onGround = 0;
+    if (ty == O_PAD_Y) g.vy = -gdir * PAD_Y_VEL;
+    else if (ty == O_PAD_P) g.vy = -gdir * PAD_P_VEL;
+    else { gdir = -gdir; g.vy = gdir * FLIP_KICK; }             // blue pad: flips gravity
+}
+static void orbEffect(int ty) {
+    g.onGround = 0;
+    switch (ty) {
+        case O_ORB_Y: g.vy = -gdir * ORB_Y_VEL; break;
+        case O_ORB_P: g.vy = -gdir * ORB_P_VEL; break;
+        case O_ORB_R: g.vy = -gdir * ORB_R_VEL; break;
+        case O_ORB_B: gdir = -gdir; g.vy = gdir * FLIP_KICK; break;                 // blue orb: flips gravity
+        case O_ORB_G: gdir = -gdir; g.vy = gdir * ORB_Y_VEL; break;                 // green orb: flips gravity and launches
+    }
 }
 
 static void update(int held, int pressed) {
@@ -1297,13 +3507,44 @@ static void update(int held, int pressed) {
         if (++g.deadTimer > 40) resetRun();
         return;
     }
+    if (pressed) g.buffer = BUF_FRAMES;
 
+    // ---- what the player is touching right now: portals, pads, orbs and coins ----
+    for (int i = firstAtX(((g.scroll >> 8) + PLAYER_X) - 24); i < NUM_OBJ; i++) {
+        const Obj *o = &level[i];
+        int psz = g.sm ? SMALL_SZ : TILE;
+        int wx = (g.scroll >> 8) + PLAYER_X + (TILE - psz) / 2;
+        int pyn = g.py >> 8;
+        if (o->cx - 8 >= wx + psz) break;
+        int ty = o->type;
+        if (ty < O_PAD_Y) continue;
+        int w, h;
+        objSize(o, &w, &h);
+        int l = o->cx - w / 2, t = GROUND - o->cy - h / 2;
+        if (ty >= O_P_SHIP) {
+            int touch = o->rot == 255 ? (l < wx + psz && wx < l + w)           // older levels: the whole column
+                                       : overlap(wx, pyn, psz, psz, l, t, w, h);
+            if (touch) portalEffect(o);
+        } else if (ty <= O_PAD_P) {
+            if (wasUsed(i) || !overlap(wx, pyn, psz, psz, l, t, w, h)) continue;
+            markUsed(i);
+            padEffect(ty);
+        } else if (ty <= O_ORB_P) {                                             // orbs need a tap while touching
+            if (g.buffer <= 0 || wasUsed(i)) continue;
+            if (!overlap(wx, pyn, psz, psz, o->cx - 6, GROUND - o->cy - 6, 12, 12)) continue;
+            markUsed(i);
+            g.buffer = 0;
+            orbEffect(ty);
+        } else if (overlap(wx, pyn, psz, psz, o->cx - 6, GROUND - o->cy - 6, 12, 12)) {
+            coinGot[o->rot & 7] = 1;
+        }
+    }
+
+    int psz = g.sm ? SMALL_SZ : TILE;
     int oldpy = g.py >> 8;
-    int prevTop = oldpy, prevBottom = oldpy + TILE;
+    int prevTop = oldpy, prevBottom = oldpy + psz;
 
     g.thrust = 0;
-    if (mode != M_BALL) g.buffer = 0;
-    else if (pressed) g.buffer = BUF_FRAMES;
     if (mode == M_CUBE) {
         if (held && g.onGround) { g.vy = -gdir * JUMP_VEL; g.onGround = 0; }
         g.vy += gdir * GRAVITY;
@@ -1319,7 +3560,15 @@ static void update(int held, int pressed) {
         g.vy += gdir * BALL_GRAV;
         if (g.vy > 1536) g.vy = 1536;
         if (g.vy < -1536) g.vy = -1536;
-        if (g.buffer > 0) g.buffer--;
+    } else if (mode == M_UFO) {
+        if (g.buffer > 0) {                             // every tap is a hop, in mid-air too
+            g.vy = -gdir * UFO_KICK;
+            g.onGround = 0;
+            g.buffer = 0;
+        }
+        g.vy += gdir * UFO_GRAV;
+        if (g.vy > UFO_MAX) g.vy = UFO_MAX;
+        if (g.vy < -UFO_MAX) g.vy = -UFO_MAX;
     } else {
         int a = held ? -GL_UP : GL_DOWN;
         g.thrust = held;
@@ -1332,69 +3581,73 @@ static void update(int held, int pressed) {
     g.py += g.vy;
     g.onGround = 0;
 
-    int wx = (g.scroll >> 8) + PLAYER_X;      // player's world x
+    int wx = (g.scroll >> 8) + PLAYER_X + (TILE - psz) / 2;      // player's world x (the mini one stays centred)
     int py = g.py >> 8;
 
     // floor and ceiling
-    if (py + TILE >= GROUND) {
-        py = GROUND - TILE;
+    int floorW = GROUND - g.fl * TILE;
+    if (py + psz >= floorW) {
+        py = floorW - psz;
         if (g.vy > 0) g.vy = 0;
         if (gdir == 1) g.onGround = 1;
     }
-    int topLim = ceilingOn() ? CEIL : 0;              // without a ceiling the screen edge is the limit
+    int ceilOn, ceilW;
+    bounds(&ceilOn, &ceilW);
+    int topLim = ceilOn ? ceilW : (levelGd ? -1200 : 0);        // with no ceiling the screen edge (old levels) or the sky is the limit
     if (py <= topLim) {
         py = topLim;
         if (g.vy < 0) g.vy = 0;
         if (gdir == -1) g.onGround = 1;
     }
 
-    // portals trigger when the cube's centre crosses their column
-    int cc = (wx + TILE / 2) / TILE;
-    if (cc != g.lastCol) {
-        g.lastCol = cc;
-        for (int i = firstAtCol(cc); i < NUM_OBJ && level[i].col == cc; i++) {
-            switch (level[i].type) {
-                case O_GLIDER: mode = M_GLIDER; break;
-                case O_BALL:   mode = M_BALL; g.buffer = 0; g.rot = 0; break;
-                case O_CUBE:   mode = M_CUBE; break;
-                case O_FLIP:   gdir = -1; g.onGround = 0; break;
-                case O_NORMAL: gdir = 1;  g.onGround = 0; break;
-            }
-        }
-    }
-
-    // obstacles
-    for (int i = firstAtCol(wx / TILE); i < NUM_OBJ; i++) {      // only the columns the cube touches
+    // blocks and spikes
+    int ins = g.sm ? 1 : 2;
+    for (int i = firstAtX(wx - 8); i < NUM_OBJ; i++) {
         const Obj *o = &level[i];
-        int bx = o->col * TILE;
-        if (bx >= wx + TILE) break;
-        if (bx + TILE <= wx) continue;
-        int top = tileTop(o->row);
-        if (o->type == O_SPIKE) {
-            if (overlap(wx + 2, py + 2, TILE - 4, TILE - 4, bx + 5, top + 5, 6, 11)) g.dead = 1;
-        } else if (o->type == O_SPIKE_DN) {
-            if (overlap(wx + 2, py + 2, TILE - 4, TILE - 4, bx + 5, top, 6, 11)) g.dead = 1;
-        } else if (o->type == O_SPIKE_CEIL) {
-            if (overlap(wx + 2, py + 2, TILE - 4, TILE - 4, bx + 5, CEIL, 6, 11)) g.dead = 1;
-        } else if (o->type == O_BLOCK) {
-            int bot = top + TILE;
-            if (overlap(wx, py, TILE, TILE, bx, top, TILE, TILE)) {
+        if (o->cx - 8 >= wx + psz) break;
+        int ty = o->type;
+        if (ty > O_SSPIKE) continue;
+        int w, h;
+        objSize(o, &w, &h);
+        int l = o->cx - w / 2, t = GROUND - o->cy - h / 2;
+        if (l + w <= wx || l >= wx + psz) continue;
+        if (ty == O_BLOCK) {
+            int bot = t + h;
+            if (overlap(wx, py, psz, psz, l, t, w, h)) {
                 int landed = 0;
                 if (gdir == 1) {
-                    if (g.vy >= 0 && prevBottom <= top + 4) {
-                        py = top - TILE; g.vy = 0; g.onGround = 1; landed = 1;
+                    if (g.vy >= 0 && prevBottom <= t + 4) {
+                        py = t - psz; g.vy = 0; g.onGround = 1; landed = 1;
                     } else if (g.vy < 0 && prevTop >= bot - 4) {
                         py = bot; g.vy = 0; landed = 1;
                     }
                 } else {
                     if (g.vy <= 0 && prevTop >= bot - 4) {
                         py = bot; g.vy = 0; g.onGround = 1; landed = 1;
-                    } else if (g.vy > 0 && prevBottom <= top + 4) {
-                        py = top - TILE; g.vy = 0; landed = 1;
+                    } else if (g.vy > 0 && prevBottom <= t + 4) {
+                        py = t - psz; g.vy = 0; landed = 1;
                     }
                 }
                 if (!landed) g.dead = 1;
             }
+        } else {                                                  // spikes: only the narrow middle part near the base hurts
+            int dir = o->rot & 3, hx, hy, hw = 6, hh = 6;
+            if (ty == O_SPIKE) {
+                switch (dir) {
+                    case 0:  hx = l + 5; hy = t + 5; hh = 11; break;
+                    case 1:  hx = l;     hy = t + 5; hw = 11; break;
+                    case 2:  hx = l + 5; hy = t;     hh = 11; break;
+                    default: hx = l + 5; hy = t + 5; hw = 11; break;
+                }
+            } else {
+                switch (dir) {
+                    case 0:  hx = l + 5; hy = t + 2; break;
+                    case 1:  hx = l;     hy = t + 5; break;
+                    case 2:  hx = l + 5; hy = t;     break;
+                    default: hx = l + 2; hy = t + 5; break;
+                }
+            }
+            if (overlap(wx + ins, py + ins, psz - 2 * ins, psz - 2 * ins, hx, hy, hw, hh)) g.dead = 1;
         }
     }
     if (py != (g.py >> 8)) g.py = py << 8;     // keep the sub-pixel position unless something moved the cube
@@ -1409,91 +3662,107 @@ static void update(int held, int pressed) {
         g.rot = 0;
     }
 
-    if (wx > LEVEL_COLS * TILE) {             // finished: that's 100%, then loop
+    if (g.buffer > 0) g.buffer--;
+
+    if ((g.scroll >> 8) + PLAYER_X > LEVEL_COLS * TILE) {      // finished: that's 100%, then loop
         bestPct[selLevel] = 100;
         resetRun();
     }
 }
 
-static void spikeDown(int x, int y, u16 c) {      // textured spike, apex down
-    (void)c;
-    blit16(spikePx, x, y, 1);
-}
-
-static void portal(int x, u16 c) {
-    rect(x + 4, CEIL, 8, GROUND - CEIL, c);
-    rect(x + 6, CEIL, 4, GROUND - CEIL, COL(31, 31, 31));
-}
-
-static int fy(int py, int off, int h) {           // y offset that flips with gravity
-    return gdir == 1 ? py + off : py + TILE - off - h;
+// ---------- camera ----------
+// The big level is taller than the screen. In the ship, ball and UFO the camera locks onto the corridor;
+// in the cube it follows the player up and down.
+static void updateCamera(void) {
+    if (!levelGd) { camY = 0; return; }
+    int py = g.py >> 8, want;
+    if (mode != M_CUBE) {
+        want = g.fl * TILE;
+    } else {
+        want = camY;
+        int sy = py + camY;
+        if (sy < 56) want = 56 - py;
+        else if (sy > 104) want = 104 - py;
+    }
+    if (want < 0) want = 0;
+    int d = want - camY;
+    if (d > 7) d = 7;
+    if (d < -7) d = -7;
+    camY += d;
 }
 
 // Ground (and the ceiling, upside down) use the 32x32 ground picture, scrolling with the level.
-static void drawGround(int off, int ceilOn) {
+static void drawGround(int off, int groundS, int ceilS, int ceilOn) {
     int o = off & 31;
-    for (int y = 0; y < SH - GROUND; y++) {
-        u16 *dst = &target[(GROUND + y) * SW];
-        const u16 *src = &groundPx[y * 32];
+    for (int y = groundS < 0 ? 0 : groundS; y < SH; y++) {
+        int row = y - groundS;
+        u16 *dst = &target[y * SW];
+        const u16 *src = &groundPx[(row > 31 ? 31 : row) * 32];
         for (int x = 0; x < SW; x++) dst[x] = src[(x + o) & 31];
     }
-    int cb = !ceilOn ? 0 : (CEIL > 2 ? CEIL : 2);          // ceiling band height (at least a thin edge)
-    for (int y = 0; y < cb; y++) {
-        u16 *dst = &target[y * SW];
-        const u16 *src = &groundPx[((cb - 1 - y) & 31) * 32];   // light edge faces the play area
-        for (int x = 0; x < SW; x++) dst[x] = src[(x + o) & 31];
+    if (ceilOn) {
+        int bb = ceilS < 2 ? 2 : (ceilS > SH ? SH : ceilS);     // bottom edge of the ceiling band (at least a thin edge)
+        for (int y = bb - 32 < 0 ? 0 : bb - 32; y < bb; y++) {
+            u16 *dst = &target[y * SW];
+            const u16 *src = &groundPx[((bb - 1 - y) & 31) * 32];   // light edge faces the play area
+            for (int x = 0; x < SW; x++) dst[x] = src[(x + o) & 31];
+        }
     }
 }
 
 static void drawGame(void) {
+    updateCamera();
     drawBackground((g.scroll >> 10) % BG_W);              // slow parallax: 1/4 of the level speed
 
-    drawGround(g.scroll >> 8, ceilingOn());
+    int floorW = GROUND - g.fl * TILE, ceilOn, ceilW;
+    bounds(&ceilOn, &ceilW);
+    drawGround(g.scroll >> 8, floorW + camY, ceilW + camY, ceilOn);
 
     int s = g.scroll >> 8;
-    for (int i = firstAtCol(s / TILE); i < NUM_OBJ; i++) {       // only what is on screen
+    for (int i = firstAtX(s - 8); i < NUM_OBJ; i++) {       // only what is on screen
         const Obj *o = &level[i];
-        int sx = o->col * TILE - s;
-        if (sx >= SW) break;
-        if (sx < -TILE) continue;
-        int top = tileTop(o->row);
-        switch (o->type) {
-            case O_BLOCK:
-                blit16a(blockPx, blockA32, sx, top);
-                break;
-            case O_SPIKE:    spike(sx, top, COL(31, 6, 10)); break;
-            case O_SPIKE_DN: spikeDown(sx, top, COL(31, 6, 10)); break;
-            case O_GLIDER:   portal(sx, COL(31, 6, 22)); break;
-            case O_CUBE:     portal(sx, COL(31, 18, 0)); break;
-            case O_FLIP:     portal(sx, COL(0, 26, 31)); break;
-            case O_NORMAL:   portal(sx, COL(6, 10, 31)); break;
-            case O_BALL:     portal(sx, COL(20, 6, 31)); break;
-            case O_SPIKE_CEIL: spikeDown(sx, CEIL, COL(31, 6, 10)); break;
-        }
+        if (o->cx - 8 >= s + SW) break;
+        int ty = o->type, w, h;
+        objSize(o, &w, &h);
+        int sx = o->cx - w / 2 - s;
+        int sy = GROUND - o->cy - h / 2 + camY;
+        if (sy >= SH || sy + h <= 0 || sx + w <= 0) continue;
+        if (ty == O_BLOCK) blitSpr(&sprBlock[o->rot & 3], sx, sy);
+        else if (ty == O_SPIKE) blitSpr(&sprSpike[o->rot & 3], sx, sy);
+        else if (ty == O_SSPIKE) blitSpr(&sprSSpike[o->rot & 3], sx, sy);
+        else if (ty <= O_PAD_P) blitSpr(&sprPad[ty - O_PAD_Y][o->rot & 3], sx, sy);
+        else if (ty <= O_ORB_P) blitSpr(&sprOrb[ty - O_ORB_Y], sx, sy);
+        else if (ty == O_COIN) { if (!coinGot[o->rot & 7]) blitSpr(&sprCoin, sx, sy); }
+        else blitPx(portalPx[ty - O_P_SHIP], 16, 48, sx, sy);
     }
 
-    int py = g.py >> 8;
+    int psz = g.sm ? SMALL_SZ : TILE;
+    int zinv = g.sm ? 410 : 256;                            // mini = 0.62 size
+    int pcx = PLAYER_X + TILE / 2;                          // the centre stays in the same place for both sizes
+    int pcy = (g.py >> 8) + psz / 2 + camY;
     if (!g.dead) {
         if (mode == M_CUBE) {
-            rect(PLAYER_X - 10, py + 6, 8, 4, COL(20, 31, 8));       // little trail
-            int deg = g.rot >> 4;                                    // 1/16 degree -> degrees
-            drawIconRot(PLAYER_X + 8, py + 8, selIcon, gdir == 1 ? deg : -deg, gdir == -1);
+            int deg = g.rot >> 4;
+            if (!g.sm) rect(PLAYER_X - 10, pcy - 2, 8, 4, COL(20, 31, 8));       // little trail
+            drawIconRot(pcx, pcy, selIcon, gdir == 1 ? deg : -deg, gdir == -1, zinv);
         } else if (mode == M_BALL) {
-            drawBall(PLAYER_X + 8, py + 8, g.rot >> 4);
+            drawBall(pcx, pcy, g.rot >> 4, zinv);
+        } else if (mode == M_UFO) {
+            if (ufoBuiltFor != selIcon) { buildUfoSprite(); ufoBuiltFor = selIcon; }
+            drawSpriteRot(ufoTmp, UFO_W, UFO_CH, pcx, pcy, 0, gdir == -1, zinv);
         } else {
-            int tilt = g.vy * 45 / GL_MAX;                 // nose points where the ship is going (+-45 deg)
+            int tilt = g.vy * 45 / GL_MAX;                  // nose points where the ship is going (+-45 deg)
             if (shipBuiltFor != selIcon) { buildShipSprite(); shipBuiltFor = selIcon; }
-            drawSpriteRot(shipTmp, SHIP_W, SHIP_CH, PLAYER_X + 8, py + 8, tilt, gdir == -1);
+            drawSpriteRot(shipTmp, SHIP_W, SHIP_CH, pcx, pcy, tilt, gdir == -1, zinv);
         }
     } else if (g.deadTimer < 12) {
-        int r = g.deadTimer * 2;                                  // burst
+        int r = g.deadTimer * 2;                            // burst
         for (int i = 0; i < 8; i++) {
             int dx = (i & 1 ? r : -r) + (i & 2 ? r / 2 : 0);
             int dy = (i & 4 ? r : -r);
-            rect(PLAYER_X + 6 + dx, py + 6 + dy, 4, 4, COL(31, 24, 0));
+            rect(pcx - 2 + dx, pcy - 2 + dy, 4, 4, COL(31, 24, 0));
         }
     }
-
 }
 
 // ---------- main-menu button pictures (your images.png and icon_button.png) ----------
@@ -2015,11 +4284,13 @@ static void drawLevelsTop(void) {
     rect(cx, cy, cw, ch, COL(2, 3, 9));                                  // card
 
     const char *name = levels[selLevel].name;                            // your icon + the level name
-    int tw = textWidth(name, 2);
+    int sc = (32 + 10 + textWidth(name, 2) <= cw - 8) ? 2 : 1;           // long names get smaller text
+    int tw = textWidth(name, sc);
     int rx = cx + (cw - (32 + 10 + tw)) / 2, ry = cy + 16;
+    int tyy = ry + (32 - 7 * sc) / 2;
     drawIcon(rx, ry, selIcon, 2, 0);
-    drawText(name, rx + 44, ry + 11, 2, COL(3, 2, 8));
-    drawText(name, rx + 42, ry + 9, 2, COL(31, 31, 31));
+    drawText(name, rx + 42 + sc, tyy + sc, sc, COL(3, 2, 8));
+    drawText(name, rx + 42, tyy, sc, COL(31, 31, 31));
 
     drawText("BEST", cx + 12, cy + 60, 2, COL(31, 26, 2));               // best progress bar
     int bx = cx + 12, by = cy + 78, bw = cw - 24, bh = 18;
@@ -2100,6 +4371,8 @@ static void drawPlayBottom(int paused) {
     rect(PB_X, PB_Y, PB_W, PB_H, COL(4, 4, 8));
     rect(PB_X, PB_Y, prog, PB_H, COL(0, 28, 12));
     drawIcon(PB_X + prog - 8, PB_Y + PB_H / 2 - 8, selIcon, 1, 0);   // your icon rides the bar
+    for (int k = 0; k < coinTotal && k < 8; k++)                      // coins collected this run
+        rect(PB_X + k * 12, PB_Y - 16, 9, 9, coinGot[k] ? COL(31, 22, 0) : COL(6, 6, 10));
 
     if (paused) {
         drawButton(RESUME_Y + bounceY(B_RESUME), "PLAY", COL(0, 22, 9), COL(0, 14, 6), pressedBtn == B_RESUME);
@@ -2153,6 +4426,7 @@ int main(void) {
     loadLogo();
     loadBackground();
     loadTextures();
+    loadObjectArt();
     loadMenuImages();
     loadBottomBg();
     setLevel(selLevel);
