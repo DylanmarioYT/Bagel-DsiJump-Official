@@ -82,10 +82,10 @@ static int ceilY = 24;                // y of the ceiling (set per level)
 
 // ---------- level data ----------
 // Every object has a centre (cx, cy) in pixels (cy = height above the ground) and a rotation:
-//   blocks, spikes, small spikes, pads: 0..3 = quarter turns clockwise from "up" (after any flips).
+//   blocks, half blocks, spikes, small spikes, pads: 0..3 = quarter turns clockwise from "up" (after any flips).
 //   coins: rot = which coin it is.   portals: rot 255 = works on the whole column (the older levels),
 //   otherwise the player has to touch the portal (which is one block wide and three tall).
-enum { O_BLOCK, O_SPIKE, O_SSPIKE, O_PAD_Y, O_PAD_B, O_PAD_P, O_ORB_Y, O_ORB_B, O_ORB_G, O_ORB_R, O_ORB_P, O_COIN,
+enum { O_BLOCK, O_SLAB, O_SPIKE, O_SSPIKE, O_PAD_Y, O_PAD_B, O_PAD_P, O_ORB_Y, O_ORB_B, O_ORB_G, O_ORB_R, O_ORB_P, O_COIN,
        O_P_SHIP, O_P_CUBE, O_P_FLIP, O_P_NORMAL, O_P_BALL, O_P_UFO, O_P_BIG, O_P_MINI };
 typedef struct { s16 cx; s16 cy; u8 type; u8 rot; } Obj;
 
@@ -314,12 +314,15 @@ static const Obj level3[] = {
     {632, 24, O_BLOCK, 0},
     {648, 8, O_BLOCK, 0},
     {648, 24, O_BLOCK, 0},
+    {656, 60, O_SLAB, 0},
     {656, 72, O_SPIKE, 0},
     {664, 8, O_BLOCK, 0},
     {664, 24, O_BLOCK, 0},
+    {672, 60, O_SLAB, 0},
     {672, 72, O_SPIKE, 0},
     {680, 8, O_BLOCK, 0},
     {680, 24, O_BLOCK, 0},
+    {688, 60, O_SLAB, 0},
     {688, 72, O_SPIKE, 0},
     {696, 8, O_BLOCK, 0},
     {696, 24, O_BLOCK, 0},
@@ -344,8 +347,10 @@ static const Obj level3[] = {
     {824, 35, O_SSPIKE, 0},
     {840, 8, O_BLOCK, 0},
     {840, 24, O_BLOCK, 0},
+    {840, 76, O_SLAB, 0},
     {856, 8, O_BLOCK, 0},
     {856, 24, O_BLOCK, 0},
+    {856, 76, O_SLAB, 0},
     {872, 8, O_BLOCK, 0},
     {872, 24, O_BLOCK, 0},
     {872, 35, O_SSPIKE, 0},
@@ -374,32 +379,82 @@ static const Obj level3[] = {
     {1032, 8, O_BLOCK, 1},
     {1032, 24, O_BLOCK, 1},
     {1032, 40, O_BLOCK, 1},
+    {1064, 60, O_SLAB, 0},
+    {1080, 60, O_SLAB, 0},
+    {1096, 44, O_SLAB, 0},
+    {1112, 44, O_SLAB, 0},
+    {1128, 44, O_SLAB, 0},
+    {1144, 44, O_SLAB, 0},
+    {1160, 44, O_SLAB, 0},
     {1160, 56, O_SPIKE, 0},
+    {1192, 60, O_SLAB, 0},
+    {1208, 60, O_SLAB, 0},
+    {1240, 28, O_SLAB, 0},
+    {1240, 92, O_SLAB, 0},
+    {1256, 28, O_SLAB, 0},
+    {1256, 92, O_SLAB, 0},
+    {1272, 28, O_SLAB, 0},
+    {1272, 92, O_SLAB, 0},
+    {1304, 60, O_SLAB, 0},
+    {1320, 60, O_SLAB, 0},
+    {1384, 76, O_SLAB, 0},
+    {1448, 92, O_SLAB, 0},
+    {1512, 108, O_SLAB, 0},
     {1528, 4, O_PAD_B, 0},
+    {1576, 124, O_SLAB, 0},
+    {1592, 124, O_SLAB, 0},
+    {1640, 92, O_SLAB, 0},
+    {1640, 156, O_SLAB, 0},
+    {1656, 92, O_SLAB, 0},
+    {1656, 156, O_SLAB, 0},
+    {1672, 92, O_SLAB, 0},
+    {1672, 156, O_SLAB, 0},
+    {1720, 76, O_SLAB, 0},
+    {1720, 172, O_SLAB, 0},
+    {1736, 76, O_SLAB, 0},
+    {1736, 172, O_SLAB, 0},
+    {1784, 60, O_SLAB, 0},
     {1784, 182, O_PAD_B, 2},
+    {1784, 188, O_SLAB, 0},
     {1792, 168, O_COIN, 0},
+    {1800, 60, O_SLAB, 0},
     {1800, 182, O_PAD_B, 2},
+    {1800, 188, O_SLAB, 0},
     {1848, 56, O_P_FLIP, 0},
+    {1848, 92, O_SLAB, 0},
+    {1864, 92, O_SLAB, 0},
     {1864, 200, O_SPIKE, 3},
     {1864, 216, O_SPIKE, 3},
     {1864, 232, O_SPIKE, 3},
+    {1880, 92, O_SLAB, 0},
     {1880, 184, O_SPIKE, 2},
     {1880, 200, O_BLOCK, 0},
     {1880, 216, O_BLOCK, 0},
     {1880, 232, O_BLOCK, 0},
+    {1896, 92, O_SLAB, 0},
     {1896, 200, O_SPIKE, 1},
     {1896, 216, O_SPIKE, 1},
     {1896, 232, O_SPIKE, 1},
+    {1912, 92, O_SLAB, 0},
+    {1928, 92, O_SLAB, 0},
     {1936, 85, O_SSPIKE, 2},
+    {1944, 92, O_SLAB, 0},
     {1944, 99, O_SSPIKE, 0},
     {1952, 80, O_SPIKE, 2},
+    {1960, 92, O_SLAB, 0},
     {1960, 104, O_SPIKE, 0},
     {1968, 85, O_SSPIKE, 2},
+    {1976, 92, O_SLAB, 0},
+    {1992, 92, O_SLAB, 0},
+    {2008, 92, O_SLAB, 0},
     {2024, 85, O_SSPIKE, 2},
+    {2024, 92, O_SLAB, 0},
     {2024, 99, O_SSPIKE, 0},
     {2040, 80, O_SPIKE, 2},
+    {2040, 92, O_SLAB, 0},
     {2040, 104, O_SPIKE, 0},
     {2056, 80, O_SPIKE, 2},
+    {2056, 92, O_SLAB, 0},
     {2088, 8, O_BLOCK, 3},
     {2088, 24, O_BLOCK, 3},
     {2088, 40, O_BLOCK, 3},
@@ -596,6 +651,9 @@ static const Obj level3[] = {
     {2744, 344, O_BLOCK, 1},
     {2744, 360, O_BLOCK, 1},
     {2760, 152, O_P_NORMAL, 0},
+    {2792, 76, O_SLAB, 0},
+    {2808, 76, O_SLAB, 0},
+    {2824, 76, O_SLAB, 0},
     {2856, 8, O_BLOCK, 3},
     {2856, 24, O_BLOCK, 3},
     {2856, 40, O_BLOCK, 3},
@@ -608,15 +666,21 @@ static const Obj level3[] = {
     {2872, 56, O_BLOCK, 1},
     {2872, 72, O_BLOCK, 1},
     {2872, 83, O_SSPIKE, 0},
+    {2904, 60, O_SLAB, 0},
+    {2920, 60, O_SLAB, 0},
     {2920, 88, O_SPIKE, 2},
     {2920, 104, O_BLOCK, 0},
+    {2936, 60, O_SLAB, 0},
     {2936, 88, O_SPIKE, 2},
     {2936, 104, O_BLOCK, 0},
     {2968, 8, O_BLOCK, 0},
     {2968, 24, O_BLOCK, 0},
     {2968, 40, O_SPIKE, 0},
+    {3016, 44, O_SLAB, 0},
     {3016, 56, O_SPIKE, 0},
+    {3032, 44, O_SLAB, 0},
     {3032, 56, O_SPIKE, 0},
+    {3048, 44, O_SLAB, 0},
     {3048, 56, O_SPIKE, 0},
     {3080, 3, O_SSPIKE, 0},
     {3096, 3, O_SSPIKE, 0},
@@ -1184,6 +1248,7 @@ static const Obj level3[] = {
     {5816, 328, O_BLOCK, 0},
     {5816, 360, O_BLOCK, 0},
     {5816, 392, O_BLOCK, 0},
+    {5832, 108, O_SLAB, 0},
     {5832, 115, O_SSPIKE, 0},
     {5848, 24, O_BLOCK, 0},
     {5848, 40, O_BLOCK, 0},
@@ -1191,6 +1256,7 @@ static const Obj level3[] = {
     {5848, 72, O_BLOCK, 0},
     {5848, 88, O_BLOCK, 0},
     {5848, 104, O_BLOCK, 0},
+    {5864, 108, O_SLAB, 0},
     {5880, 8, O_BLOCK, 3},
     {5880, 24, O_BLOCK, 3},
     {5880, 40, O_BLOCK, 3},
@@ -1713,43 +1779,94 @@ static const Obj level3[] = {
     {8024, 312, O_BLOCK, 0},
     {8024, 328, O_BLOCK, 0},
     {8024, 344, O_BLOCK, 0},
+    {8056, 92, O_SLAB, 0},
+    {8072, 92, O_SLAB, 0},
+    {8088, 92, O_SLAB, 0},
+    {8104, 92, O_SLAB, 0},
+    {8104, 164, O_SLAB, 2},
+    {8120, 92, O_SLAB, 0},
     {8120, 104, O_SPIKE, 0},
+    {8120, 164, O_SLAB, 2},
+    {8136, 140, O_SLAB, 0},
     {8136, 158, O_PAD_B, 2},
+    {8136, 164, O_SLAB, 2},
+    {8152, 140, O_SLAB, 0},
+    {8168, 140, O_SLAB, 0},
+    {8168, 180, O_SLAB, 2},
+    {8184, 140, O_SLAB, 0},
     {8184, 147, O_SSPIKE, 0},
+    {8184, 180, O_SLAB, 2},
     {8200, 174, O_PAD_B, 2},
+    {8200, 180, O_SLAB, 2},
     {8216, 152, O_ORB_G, 0},
     {8232, 56, O_BLOCK, 0},
     {8248, 56, O_BLOCK, 0},
     {8280, 136, O_ORB_G, 0},
     {8328, 200, O_BLOCK, 2},
+    {8344, 108, O_SLAB, 0},
     {8344, 200, O_BLOCK, 2},
+    {8360, 108, O_SLAB, 0},
+    {8376, 108, O_SLAB, 0},
     {8376, 136, O_SPIKE, 2},
+    {8376, 148, O_SLAB, 2},
+    {8392, 108, O_SLAB, 0},
+    {8408, 108, O_SLAB, 0},
     {8408, 120, O_SPIKE, 0},
     {8424, 174, O_PAD_B, 2},
+    {8424, 180, O_SLAB, 2},
     {8472, 104, O_ORB_Y, 0},
     {8520, 56, O_BLOCK, 0},
+    {8520, 124, O_SLAB, 0},
     {8536, 56, O_BLOCK, 0},
+    {8536, 124, O_SLAB, 0},
+    {8552, 124, O_SLAB, 0},
+    {8568, 124, O_SLAB, 0},
     {8568, 136, O_SPIKE, 0},
     {8568, 168, O_P_NORMAL, 0},
     {8648, 88, O_ORB_B, 0},
+    {8648, 132, O_SLAB, 2},
     {8648, 200, O_BLOCK, 2},
+    {8664, 132, O_SLAB, 2},
     {8664, 200, O_BLOCK, 2},
+    {8680, 132, O_SLAB, 2},
     {8696, 88, O_P_FLIP, 0},
     {8696, 88, O_P_MINI, 0},
     {8696, 120, O_SPIKE, 2},
+    {8696, 132, O_SLAB, 2},
+    {8712, 132, O_SLAB, 2},
     {8728, 56, O_BLOCK, 0},
+    {8728, 132, O_SLAB, 2},
     {8744, 56, O_BLOCK, 0},
+    {8744, 132, O_SLAB, 2},
+    {8760, 132, O_SLAB, 2},
+    {8776, 92, O_SLAB, 0},
     {8776, 127, O_PAD_Y, 2},
+    {8776, 132, O_SLAB, 2},
+    {8792, 92, O_SLAB, 0},
     {8792, 120, O_SPIKE, 2},
+    {8792, 132, O_SLAB, 2},
+    {8808, 92, O_SLAB, 0},
     {8808, 200, O_BLOCK, 2},
+    {8824, 92, O_SLAB, 0},
     {8824, 97, O_PAD_Y, 0},
     {8824, 200, O_BLOCK, 2},
+    {8840, 92, O_SLAB, 0},
     {8840, 104, O_SPIKE, 0},
+    {8840, 148, O_SLAB, 2},
+    {8856, 148, O_SLAB, 2},
     {8872, 143, O_PAD_Y, 2},
+    {8872, 148, O_SLAB, 2},
     {8888, 136, O_SPIKE, 2},
+    {8888, 148, O_SLAB, 2},
     {8904, 104, O_ORB_Y, 0},
+    {8952, 116, O_SLAB, 2},
     {8952, 128, O_SPIKE, 0},
+    {8968, 116, O_SLAB, 2},
+    {8984, 116, O_SLAB, 2},
+    {9016, 132, O_SLAB, 2},
+    {9032, 132, O_SLAB, 2},
     {9032, 200, O_BLOCK, 2},
+    {9048, 132, O_SLAB, 2},
     {9048, 200, O_BLOCK, 2},
     {9050, 123, O_SSPIKE, 2},
     {9064, 88, O_P_FLIP, 0},
@@ -1757,15 +1874,31 @@ static const Obj level3[] = {
     {9144, 56, O_BLOCK, 0},
     {9160, 56, O_BLOCK, 0},
     {9192, 120, O_ORB_Y, 0},
+    {9240, 124, O_SLAB, 0},
+    {9256, 124, O_SLAB, 0},
     {9272, 56, O_BLOCK, 0},
+    {9272, 124, O_SLAB, 0},
     {9272, 152, O_ORB_G, 0},
     {9288, 56, O_BLOCK, 0},
+    {9288, 124, O_SLAB, 0},
     {9288, 136, O_SPIKE, 0},
     {9352, 104, O_P_FLIP, 0},
+    {9368, 148, O_SLAB, 2},
+    {9384, 124, O_SLAB, 0},
+    {9384, 148, O_SLAB, 2},
     {9384, 216, O_BLOCK, 2},
+    {9400, 124, O_SLAB, 0},
     {9400, 136, O_SPIKE, 2},
+    {9400, 148, O_SLAB, 2},
     {9400, 216, O_BLOCK, 2},
+    {9416, 124, O_SLAB, 0},
+    {9416, 148, O_SLAB, 2},
+    {9432, 124, O_SLAB, 0},
+    {9448, 100, O_SLAB, 2},
+    {9448, 124, O_SLAB, 0},
+    {9464, 100, O_SLAB, 2},
     {9464, 117, O_SSPIKE, 2},
+    {9464, 124, O_SLAB, 0},
     {9480, 8, O_BLOCK, 0},
     {9480, 24, O_BLOCK, 0},
     {9480, 40, O_BLOCK, 0},
@@ -2903,10 +3036,20 @@ static void drawSpriteRot(const u16 *px, int w, int h, int cx, int cy, int deg, 
 // ---------- object art: my own designs for pads, orbs, coins and the UFO, plus your portal pictures ----------
 // Sprites carry an opacity per pixel and are turned in quarter steps, so every object can face the right way.
 typedef struct { u8 w, h; u16 px[256]; u8 a[256]; } Spr;      // a = 0..32 (32 = solid)
-static Spr sprBlock[4], sprSpike[4], sprSSpike[4], sprPad[3][4], sprOrb[5], sprCoin;
+static Spr sprBlock[4], sprSlab[4], sprSpike[4], sprSSpike[4], sprPad[3][4], sprOrb[5], sprCoin;
 static u16 portalPx[8][16 * 48];                               // ship, cube, flip, normal, ball, UFO, big, mini (0 = transparent)
 static u16 ufoPx[24 * 10];
 
+static const u16 slabPx[16 * 8] = {      // the half block's texture (my own design)
+    0xFFFA,0xFFFA,0xFFFA,0xFFFA,0xFFFA,0xFFFA,0xFFFA,0xFFFA,0xFFFA,0xFFFA,0xFFFA,0xFFFA,0xFFFA,0xFFFA,0xFFFA,0xFFFA,
+    0xFFFA,0xC526,0xC526,0xC526,0xC526,0xC526,0xC526,0xC526,0xC526,0xC526,0xC526,0xC526,0xC526,0xC526,0xC526,0xFFFA,
+    0xFFFA,0xC0E3,0xC0E3,0xC0E3,0xC0E3,0xC0E3,0xC0E3,0xC0E3,0xC0E3,0xC0E3,0xC0E3,0xC0E3,0xC0E3,0xC0E3,0xC0E3,0xFFFA,
+    0xFFFA,0xCD44,0xCD44,0xFF94,0xCD44,0xCD44,0xCD44,0xCD44,0xCD44,0xCD44,0xCD44,0xCD44,0xFF94,0xCD44,0xCD44,0xFFFA,
+    0xFFFA,0xD584,0xD584,0xD584,0xD584,0xD584,0xD584,0xD584,0xD584,0xD584,0xD584,0xD584,0xD584,0xD584,0xD584,0xFFFA,
+    0xFFFA,0xE1E5,0xE1E5,0xE1E5,0xE1E5,0xE1E5,0xE1E5,0xE1E5,0xE1E5,0xE1E5,0xE1E5,0xE1E5,0xE1E5,0xE1E5,0xE1E5,0xFFFA,
+    0xFFFA,0xEE26,0xEE26,0xEE26,0xEE26,0xEE26,0xEE26,0xEE26,0xEE26,0xEE26,0xEE26,0xEE26,0xEE26,0xEE26,0xEE26,0xFFFA,
+    0xFFFA,0xF2CB,0xF2CB,0xF2CB,0xF2CB,0xF2CB,0xF2CB,0xF2CB,0xF2CB,0xF2CB,0xF2CB,0xF2CB,0xF2CB,0xF2CB,0xF2CB,0xFFFA
+};
 static const u16 objPal[24] = { 0, COL(0, 0, 0), COL(31, 31, 31), COL(31, 25, 0), COL(31, 31, 13), COL(22, 13, 0), COL(0, 22, 31), COL(13, 31, 31), COL(0, 11, 22), COL(3, 26, 5), COL(15, 31, 11), COL(31, 5, 4), COL(31, 18, 14), COL(31, 9, 24), COL(31, 22, 29), COL(17, 17, 22), COL(8, 8, 13), COL(0, 15, 3), COL(19, 2, 2), COL(31, 21, 0), COL(21, 3, 15), COL(25, 25, 28), COL(31, 15, 0), COL(8, 18, 31) };
 static const u8 orbIdx[1280] = {
     0,0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,
@@ -3304,9 +3447,12 @@ static void loadObjectArt(void) {
             u16 p = spikePx[(2 * j) * 16 + i];
             sprSSpike[0].px[j * 16 + i] = p; sprSSpike[0].a[j * 16 + i] = p ? 32 : 0;
         }
+    sprSlab[0].w = 16; sprSlab[0].h = 8;                        // half block: 16 x 8
+    for (int i = 0; i < 16 * 8; i++) { sprSlab[0].px[i] = slabPx[i]; sprSlab[0].a[i] = 32; }
     for (int c = 0; c < 3; c++) sprFromIdx(&sprPad[c][0], &padIdx[c * 96], 16, 6);
     for (int k = 1; k < 4; k++) {
         sprRot90(&sprBlock[k], &sprBlock[k - 1]);
+        sprRot90(&sprSlab[k], &sprSlab[k - 1]);
         sprRot90(&sprSpike[k], &sprSpike[k - 1]);
         sprRot90(&sprSSpike[k], &sprSSpike[k - 1]);
         for (int c = 0; c < 3; c++) sprRot90(&sprPad[c][k], &sprPad[c][k - 1]);
@@ -3425,7 +3571,7 @@ static int overlap(int ax, int ay, int aw, int ah, int bx, int by, int bw, int b
 static void objSize(const Obj *o, int *w, int *h) {
     int t = o->type, odd = o->rot & 1;
     if (t >= O_P_SHIP) { *w = 16; *h = 48; }
-    else if (t == O_SSPIKE) { *w = odd ? 8 : 16; *h = odd ? 16 : 8; }
+    else if (t == O_SSPIKE || t == O_SLAB) { *w = odd ? 8 : 16; *h = odd ? 16 : 8; }
     else if (t >= O_PAD_Y && t <= O_PAD_P) { *w = odd ? 6 : 16; *h = odd ? 16 : 6; }
     else { *w = 16; *h = 16; }
 }
@@ -3611,7 +3757,7 @@ static void update(int held, int pressed) {
         objSize(o, &w, &h);
         int l = o->cx - w / 2, t = GROUND - o->cy - h / 2;
         if (l + w <= wx || l >= wx + psz) continue;
-        if (ty == O_BLOCK) {
+        if (ty == O_BLOCK || ty == O_SLAB) {                      // solid: land on top, bump your head, die on the sides
             int bot = t + h;
             if (overlap(wx, py, psz, psz, l, t, w, h)) {
                 int landed = 0;
@@ -3728,6 +3874,7 @@ static void drawGame(void) {
         int sy = GROUND - o->cy - h / 2 + camY;
         if (sy >= SH || sy + h <= 0 || sx + w <= 0) continue;
         if (ty == O_BLOCK) blitSpr(&sprBlock[o->rot & 3], sx, sy);
+        else if (ty == O_SLAB) blitSpr(&sprSlab[o->rot & 3], sx, sy);
         else if (ty == O_SPIKE) blitSpr(&sprSpike[o->rot & 3], sx, sy);
         else if (ty == O_SSPIKE) blitSpr(&sprSSpike[o->rot & 3], sx, sy);
         else if (ty <= O_PAD_P) blitSpr(&sprPad[ty - O_PAD_Y][o->rot & 3], sx, sy);
